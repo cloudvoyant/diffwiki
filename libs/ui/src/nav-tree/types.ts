@@ -22,5 +22,7 @@ export interface NavTreeLinkProps {
 export interface NavTreeProps {
   nodes: NavTreeNode[];
   renderLink?: (props: NavTreeLinkProps) => ReactNode;
+  expandedIds?: ReadonlySet<string>;
+  onToggleExpand?: (id: string, open: boolean) => void;
   className?: string;
 }

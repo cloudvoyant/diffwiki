@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowDown, GitBranch } from 'lucide-react';
 import { NavTree as UiNavTree, type NavTreeNode } from '@diffwiki/ui';
@@ -6,6 +7,8 @@ import { AudienceIcon } from './audience-badge';
 import { DraftMark } from './draft-mark';
 
 // api -------------------------------------------------------------------------
+
+const EXPANDED_STORAGE_KEY = 'diffwiki:nav-expanded';
 
 export function GitBadge({ branch, behind }: { branch: string; behind?: number }) {
   return (
@@ -28,11 +31,29 @@ export function GitBadge({ branch, behind }: { branch: string; behind?: number }
 }
 
 export function NavTree({ nodes }: { nodes: TreeNode[] }) {
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    setExpandedIds(readExpandedIds());
+  }, []);
+
+  const handleToggleExpand = useCallback((id: string, open: boolean) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (open) next.add(id);
+      else next.delete(id);
+      writeExpandedIds(next);
+      return next;
+    });
+  }, []);
+
   if (nodes.length === 0) return null;
   const uiNodes = nodes.map((node) => toNavTreeNode(node, { audienceHidden: false, draftAncestor: false }));
   return (
     <UiNavTree
       nodes={uiNodes}
+      expandedIds={expandedIds}
+      onToggleExpand={handleToggleExpand}
       renderLink={({ href, className, style, onClick, children }) => (
         <Link
           to={href}
@@ -54,6 +75,28 @@ export function NavTree({ nodes }: { nodes: TreeNode[] }) {
 interface Inherit {
   audienceHidden: boolean;
   draftAncestor: boolean;
+}
+
+function readExpandedIds(): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = sessionStorage.getItem(EXPANDED_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) return new Set(parsed.filter((item): item is string => typeof item === 'string'));
+  } catch {
+    /* storage unavailable */
+  }
+  return new Set();
+}
+
+function writeExpandedIds(ids: ReadonlySet<string>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(EXPANDED_STORAGE_KEY, JSON.stringify([...ids]));
+  } catch {
+    /* storage unavailable */
+  }
 }
 
 function toNavTreeNode(node: TreeNode, inherit: Inherit): NavTreeNode {

@@ -8,6 +8,7 @@ import { LiveReload } from '../components/live-reload';
 import appCss from '../styles.css?url';
 
 export const Route = createRootRoute({
+  staleTime: Infinity,
   loader: async () => ({ tree: await loadNavTree(), site: await loadSite() }),
   head: () => ({
     meta: [

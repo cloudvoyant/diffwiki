@@ -15,12 +15,25 @@ const BASE_PL_REM = 0.5;
 const INDENT_REM = 0.75;
 const CARET_REM = 1.125;
 
-export function NavTree({ nodes, renderLink = defaultRenderLink, className }: NavTreeProps) {
+export function NavTree({
+  nodes,
+  renderLink = defaultRenderLink,
+  expandedIds,
+  onToggleExpand,
+  className,
+}: NavTreeProps) {
   if (nodes.length === 0) return null;
   return (
     <SidebarMenu className={cn(navTreeStyles.menu, className)}>
       {nodes.map((node) => (
-        <TreeRow key={node.id} node={node} depth={0} renderLink={renderLink} />
+        <TreeRow
+          key={node.id}
+          node={node}
+          depth={0}
+          renderLink={renderLink}
+          expandedIds={expandedIds}
+          onToggleExpand={onToggleExpand}
+        />
       ))}
     </SidebarMenu>
   );
@@ -40,14 +53,24 @@ function TreeRow({
   node,
   depth,
   renderLink,
+  expandedIds,
+  onToggleExpand,
 }: {
   node: NavTreeNode;
   depth: number;
   renderLink: (props: NavTreeLinkProps) => ReactNode;
+  expandedIds?: ReadonlySet<string>;
+  onToggleExpand?: (id: string, open: boolean) => void;
 }) {
   const isBranch = Array.isArray(node.children) && (node.children.length > 0 || !node.href);
   return isBranch ? (
-    <BranchRow node={node} depth={depth} renderLink={renderLink} />
+    <BranchRow
+      node={node}
+      depth={depth}
+      renderLink={renderLink}
+      expandedIds={expandedIds}
+      onToggleExpand={onToggleExpand}
+    />
   ) : (
     <LeafRow node={node} depth={depth} renderLink={renderLink} />
   );
@@ -69,12 +92,23 @@ function BranchRow({
   node,
   depth,
   renderLink,
+  expandedIds,
+  onToggleExpand,
 }: {
   node: NavTreeNode;
   depth: number;
   renderLink: (props: NavTreeLinkProps) => ReactNode;
+  expandedIds?: ReadonlySet<string>;
+  onToggleExpand?: (id: string, open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const isControlled = expandedIds !== undefined;
+  const open = isControlled ? expandedIds.has(node.id) : uncontrolledOpen;
+
+  const setOpen = (next: boolean) => {
+    if (!isControlled) setUncontrolledOpen(next);
+    onToggleExpand?.(node.id, next);
+  };
 
   return (
     <SidebarMenuItem>
@@ -83,7 +117,7 @@ function BranchRow({
           type="button"
           aria-expanded={open}
           aria-label={open ? 'Collapse' : 'Expand'}
-          onClick={() => setOpen((prev) => !prev)}
+          onClick={() => setOpen(!open)}
           className={navTreeStyles.toggle}
           style={{ marginLeft: `${BASE_PL_REM + depth * INDENT_REM}rem` }}
         >
@@ -99,7 +133,14 @@ function BranchRow({
       {open && (
         <SidebarMenuSub className={navTreeStyles.sub}>
           {(node.children ?? []).map((child) => (
-            <TreeRow key={child.id} node={child} depth={depth + 1} renderLink={renderLink} />
+            <TreeRow
+              key={child.id}
+              node={child}
+              depth={depth + 1}
+              renderLink={renderLink}
+              expandedIds={expandedIds}
+              onToggleExpand={onToggleExpand}
+            />
           ))}
         </SidebarMenuSub>
       )}
