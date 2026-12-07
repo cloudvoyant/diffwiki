@@ -776,6 +776,35 @@ describe('given a linked home on user/<username> behind an advanced origin/main'
     expect(await fs.readFile(runbookPath, 'utf8')).toContain('Deploy target: before-abort');
   });
 
+  it('completes the rebase cleanly when diffwiki pull --continue runs after resolving a manual conflict', async () => {
+    // Arrange
+    const runbookPath = path.join(home, 'collections', 'shared', 'runbook.md');
+    await fs.writeFile(runbookPath, '---\ntitle: Runbook\n---\n\nDeploy target: local-edit\n', 'utf8');
+    await git(home, ['add', 'collections/shared/runbook.md']);
+    await git(home, ['commit', '-m', 'docs: local edit before continue']);
+
+    await commitToRemoteMain(async (workDir) => {
+      await fs.writeFile(
+        path.join(workDir, 'collections', 'shared', 'runbook.md'),
+        '---\ntitle: Runbook\n---\n\nDeploy target: upstream-edit\n',
+        'utf8',
+      );
+    }, 'docs: upstream edit before continue');
+    await run(['pull', '--prefer', 'manual']);
+    await fs.writeFile(runbookPath, '---\ntitle: Runbook\n---\n\nDeploy target: resolved-both\n', 'utf8');
+    await git(home, ['add', 'collections/shared/runbook.md']);
+
+    // Act
+    const continued = await run(['pull', '--continue', '--json']);
+
+    // Assert
+    expect(continued.ok, continued.err).toBe(true);
+    const parsed = JSON.parse(continued.out) as { rebased: boolean; conflicts: string[] };
+    expect(parsed.rebased).toBe(true);
+    expect(parsed.conflicts).toEqual([]);
+    expect(await fs.readFile(runbookPath, 'utf8')).toContain('Deploy target: resolved-both');
+  });
+
   it('rebases onto origin/main before pushing and opening the PR when diffwiki push runs while behind origin/main', async () => {
     // Arrange
     await commitToRemoteMain(async (workDir) => {
