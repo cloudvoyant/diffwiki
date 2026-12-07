@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#MISE description="Build and install the local diffwiki CLI globally"
+#MISE depends=["build"]
+set -euo pipefail
+
+cd "${MISE_PROJECT_ROOT:-$PWD}"
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+core_tgz="$(pnpm --filter diffwiki-core pack --pack-destination "$tmp" | tail -n 1)"
+cli_tgz="$(pnpm --filter diffwiki pack --pack-destination "$tmp" | tail -n 1)"
+
+npm install -g "$core_tgz" "$cli_tgz"
+if command -v mise >/dev/null 2>&1; then
+  mise reshim
+fi
