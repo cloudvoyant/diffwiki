@@ -36,3 +36,18 @@ jobs:
           flow: on-commit
           release: auto
           install-premise: build
+
+  verify-docs:
+    name: Verify Docs
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Verify Diffwiki static export
+        uses: ./.github/actions/build-site
+        with:
+          upload-artifact: 'false'

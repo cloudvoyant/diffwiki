@@ -1,7 +1,17 @@
 # Repository rules
 
-Use `mise run <task>` for build, test, lint, and format commands. Check
-`mise tasks` before choosing a command.
+Use `mise run <task>` for build, test, lint, format, and E2E commands. Check
+`mise tasks` before choosing a command. Keep repository maintenance scripts
+(such as `skills:*`) inline in root `mise.toml` rather than in standalone
+`scripts/` files.
+
+## Workspace & UI
+
+- Workspace structure is managed by Premise (`premise.yaml`): `apps/*`,
+  `libs/*`, and `e2e/*` with Bun workspaces and per-project `mise.toml` files.
+- Keep custom UI primitives in private `libs/ui` (`@diffwiki/ui`) free of
+  domain, router, and transport imports; reuse `@cloudvoyant/helical-react` and
+  `@cloudvoyant/helical-ui` first.
 
 ## Tests
 

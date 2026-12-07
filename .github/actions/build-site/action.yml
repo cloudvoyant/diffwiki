@@ -1,8 +1,14 @@
 name: Build diffwiki site
 description: >-
   Set up the toolchain (mise + Bun), build the Diffwiki-generated showcase static
-  site (`mise run build:pages`), and upload it as a GitHub Pages artifact. Assumes
-  the repo is already checked out.
+  site (`mise run build:pages`), and optionally upload it as a GitHub Pages
+  artifact. Assumes the repo is already checked out.
+
+inputs:
+  upload-artifact:
+    description: Upload dist-site as a GitHub Pages artifact.
+    required: false
+    default: 'true'
 
 runs:
   using: composite
@@ -19,6 +25,7 @@ runs:
       run: mise run build:pages
 
     - name: Upload Pages artifact
+      if: ${{ inputs.upload-artifact == 'true' }}
       uses: actions/upload-pages-artifact@v3
       with:
         path: dist-site
