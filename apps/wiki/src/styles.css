@@ -59,6 +59,11 @@
   text-decoration: var(--shiki-dark-text-decoration) !important;
 }
 
+/* Sidebar uses page background (not a distinct surface) on both desktop rail and mobile sheet. */
+[data-sidebar='sidebar'] {
+  background-color: var(--background);
+}
+
 /* Vertical roll for the cycling home-page tagline (see libs/ui CyclingText). */
 @keyframes tagline-roll-in {
   from {
