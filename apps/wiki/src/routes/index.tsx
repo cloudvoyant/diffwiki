@@ -1,11 +1,9 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { CyclingText, DiffwikiMark } from '@diffwiki/ui';
 import { loadCollections, loadSite } from '../lib/data-source';
-import { Logo } from '../components/logo';
 import { SearchBox } from '../components/search-box';
 import { HomeCards } from '../components/home-cards';
-import { CyclingText } from '../components/cycling-text';
 
-// The animated default tagline: "your <cycling adjective> knowledge base".
 const TAGLINE_PHRASES = ['local-first', 'git-native', 'agent-friendly', 'self-improving'];
 
 export const Route = createFileRoute('/')({
@@ -17,17 +15,13 @@ function HomeComponent() {
   const { collections, site } = Route.useLoaderData();
   const customTagline = site.home?.tagline;
   const cards = site.home?.cards ?? [];
-  // Only mark "(repo)" when collections mix types — in a single-project publish
-  // every collection is type 'repo', so the marker would just be noise.
   const mixedTypes = collections.some((c) => c.type !== 'repo');
 
   return (
-    // Fill the content area (flex-1 from AppShell) and center — so the home fits
-    // within vh − nav − footer and only scrolls if its own content overflows.
     <div className="flex flex-1 flex-col items-center justify-center gap-8 px-4 py-8">
       <div className="flex w-full flex-col items-center gap-8">
         <div className="flex flex-col items-center gap-3 select-none">
-          <Logo className="size-16 text-foreground" />
+          <DiffwikiMark className="size-16 text-foreground" />
           <span className="text-5xl font-bold tracking-tight text-foreground">diffwiki</span>
           <span className="text-sm text-muted-foreground">
             {customTagline ? (

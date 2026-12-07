@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-#MISE description="Install the latest published diffwiki CLI globally"
-set -euo pipefail
-
-npm install -g diffwiki@latest
-if command -v mise >/dev/null 2>&1; then
-  mise reshim
-fi

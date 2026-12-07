@@ -1,23 +1,20 @@
 import { ScanText } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@cloudvoyant/helical-react';
 import type { SearchResultItem } from '../lib/types';
 
-interface InspectChunkProps {
-  /** The search hit to inspect. Renders nothing when it carries no raw chunk. */
+// types -----------------------------------------------------------------------
+
+export interface InspectChunkProps {
   result: SearchResultItem;
-  /** Human label for the engine/mode that produced this hit (e.g. "Semantic"). */
   engineLabel: string;
 }
 
-/**
- * A popover that reveals how a search hit was matched: the verbatim engine chunk,
- * plus either the cleaned chunk or — when the matched chunk was metadata-only —
- * the body-preview snippet actually shown on the row, labelled honestly.
- */
+// api -------------------------------------------------------------------------
+
 export function InspectChunk({ result, engineLabel }: InspectChunkProps) {
   if (!result.rawChunk) return null;
   return (
-    <Popover>
+    <Popover positioning={{ placement: 'bottom-end' }}>
       <PopoverTrigger
         aria-label="Inspect matched chunk"
         title="Inspect matched chunk"
@@ -26,7 +23,7 @@ export function InspectChunk({ result, engineLabel }: InspectChunkProps) {
       >
         <ScanText className="size-4" />
       </PopoverTrigger>
-      <PopoverContent align="end">
+      <PopoverContent className="w-96 max-w-[90vw]">
         <div className="mb-2 flex items-baseline justify-between gap-2 border-b border-border pb-2">
           <span className="truncate text-sm font-medium text-foreground">{result.title}</span>
           <span className="shrink-0 font-mono text-xs text-muted-foreground">

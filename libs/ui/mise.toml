@@ -1,0 +1,39 @@
+[tools]
+bun = "1.4.2"
+
+[tasks.install]
+description = "Install Bun dependencies"
+depends = ["//:install"]
+run = 'echo "Workspace dependencies installed"'
+
+[tasks.build]
+description = "Typecheck @diffwiki/ui"
+depends = ["install"]
+run = "bun run build"
+
+[tasks.test]
+description = "Run @diffwiki/ui tests"
+depends = ["install"]
+run = "bun run test"
+
+[tasks.lint]
+description = "Lint and typecheck @diffwiki/ui"
+depends = ["install"]
+run = "bun run lint"
+
+[tasks."lint:fix"]
+description = "Fix lint issues in @diffwiki/ui"
+depends = ["install"]
+run = "bun run lint:fix"
+
+[tasks.format]
+description = "Format @diffwiki/ui files"
+depends = ["install"]
+dir = "{{ config_root }}/../.."
+run = 'bunx prettier --write "libs/ui/{src,tests}/**/*.{ts,tsx}"'
+
+[tasks."format:check"]
+description = "Check formatting for @diffwiki/ui"
+depends = ["install"]
+dir = "{{ config_root }}/../.."
+run = 'bunx prettier --check "libs/ui/{src,tests}/**/*.{ts,tsx}"'

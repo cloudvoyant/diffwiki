@@ -1,83 +1,68 @@
-import { useEffect, useRef } from 'react';
+import { createElement, useEffect, useRef } from 'react';
+import type { Root } from 'react-dom/client';
 import { useRouter } from '@tanstack/react-router';
+import { Prose } from '@cloudvoyant/helical-react';
 
-/**
- * Renders an article whose body was turned into Shiki-highlighted HTML on the
- * server (diffwiki-core `renderArticle`). The HTML is mounted directly — no
- * `run()`/`eval`, so it works under a strict CSP. A client effect progressively
- * enhances it: a copy button per code block, and mermaid rendering for
- * `pre.mermaid` blocks (mermaid itself still uses eval, so diagrams are the one
- * piece that a strict CSP can block — code and prose are unaffected).
- *
- * The effect also intercepts clicks on internal in-content links (`/coll/slug…`)
- * and routes them through the router for client-side, basepath-aware navigation;
- * same-page `#fragment` links scroll in place instead of navigating.
- */
+// api -------------------------------------------------------------------------
+
+const STATIC_EXPORT = import.meta.env.VITE_DIFFWIKI_STATIC === '1';
+
 export function ArticleBody({ html }: { html: string }) {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
 
-    addCopyButtons(root);
-
-    const onClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0) return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const target = event.target as HTMLElement | null;
-      const anchor = target?.closest('a');
-      if (!anchor) return;
-      if (anchor.target || anchor.hasAttribute('download') || anchor.getAttribute('rel') === 'external') return;
-      const href = anchor.getAttribute('href');
-      if (!href || !href.startsWith('/') || href.startsWith('//')) return;
-      const [linkPath, linkHash] = href.split('#');
-      // Rewritten hrefs are base-agnostic; location.pathname carries the basepath — strip it to compare.
-      const base = router.basepath?.replace(/\/$/, '') ?? '';
-      const rawPath = window.location.pathname;
-      const currentPath = base && rawPath.startsWith(base) ? rawPath.slice(base.length) || '/' : rawPath;
-      if (linkHash !== undefined && linkPath.split('?')[0] === currentPath) {
-        // Same-page #fragment: scroll in place, keeping the basepath in the URL bar.
-        event.preventDefault();
-        const el = linkHash ? document.getElementById(decodeURIComponent(linkHash)) : null;
-        if (el) el.scrollIntoView();
-        else window.scrollTo({ top: 0 });
-        history.replaceState(null, '', `${base}${href}`);
-        return;
-      }
-      event.preventDefault();
-      void router.navigate({ to: href });
-    };
-    root.addEventListener('click', onClick, true);
-
     let cancelled = false;
     const isCancelled = () => cancelled;
+    const codeRoots: Root[] = [];
+    void hydrateCodeBlocks(root, isCancelled, codeRoots);
+
+    const onClick = STATIC_EXPORT
+      ? null
+      : (event: MouseEvent) => {
+          if (event.defaultPrevented || event.button !== 0) return;
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          const target = event.target as HTMLElement | null;
+          const anchor = target?.closest('a');
+          if (!anchor) return;
+          if (anchor.target || anchor.hasAttribute('download') || anchor.getAttribute('rel') === 'external') return;
+          const href = anchor.getAttribute('href');
+          if (!href || !href.startsWith('/') || href.startsWith('//')) return;
+          const [linkPath, linkHash] = href.split('#');
+          const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+          const rawPath = window.location.pathname;
+          const currentPath = base && rawPath.startsWith(base) ? rawPath.slice(base.length) || '/' : rawPath;
+          if (linkHash !== undefined && linkPath.split('?')[0] === currentPath) {
+            event.preventDefault();
+            const el = linkHash ? document.getElementById(decodeURIComponent(linkHash)) : null;
+            if (el) el.scrollIntoView();
+            else window.scrollTo({ top: 0 });
+            history.replaceState(null, '', `${base}${href}`);
+            return;
+          }
+          event.preventDefault();
+          const to = base && (href === base || href.startsWith(`${base}/`)) ? href.slice(base.length) || '/' : href;
+          void router.navigate({ to });
+        };
+    if (onClick) root.addEventListener('click', onClick, true);
+
     const paint = () => {
       if (!cancelled) void renderMermaid(root, document.documentElement.classList.contains('dark'), isCancelled);
     };
     paint();
 
-    // Re-render mermaid when the .dark class toggles on <html>.
     const observer = new MutationObserver(() => paint());
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
-    // A navigation can re-commit the article's raw HTML with no matching effect
-    // pass (TanStack Router lands loader data in two commits; the final innerHTML
-    // reset destroys the previously enhanced DOM). Watch for raw `pre.shiki` /
-    // `pre.mermaid` insertions — the signal that fresh server HTML was set — and
-    // re-run the idempotent enhancement against it. Added nodes are matched
-    // recursively (a fence can land nested, e.g. `blockquote > pre.shiki`), and
-    // anything already inside a `.code-wrap` is skipped — enhancement wraps pres
-    // in `.code-wrap` / `div[data-mermaid-src]`, so the observer never re-triggers
-    // on its own DOM moves.
-    const isFreshFence = (node: Node): boolean =>
-      node instanceof HTMLElement &&
-      !node.closest('.code-wrap') &&
-      (node.matches('pre.shiki, pre.mermaid') || node.querySelector('pre.shiki, pre.mermaid') !== null);
-    const contentObserver = new MutationObserver((mutations) => {
-      if (mutations.some((mutation) => [...mutation.addedNodes].some(isFreshFence))) {
-        addCopyButtons(root);
+    const isFreshFence = (n: Node) =>
+      n instanceof HTMLElement &&
+      (n.matches('pre.shiki, pre.mermaid') || n.querySelector('pre.shiki, pre.mermaid') !== null);
+    const contentObserver = new MutationObserver((records) => {
+      if (records.some((r) => [...r.addedNodes].some(isFreshFence))) {
+        void hydrateCodeBlocks(root, isCancelled, codeRoots);
         paint();
       }
     });
@@ -85,74 +70,145 @@ export function ArticleBody({ html }: { html: string }) {
 
     return () => {
       cancelled = true;
-      root.removeEventListener('click', onClick, true);
+      if (onClick) root.removeEventListener('click', onClick, true);
       observer.disconnect();
       contentObserver.disconnect();
+      queueMicrotask(() => {
+        for (const r of codeRoots) r.unmount();
+      });
     };
   }, [html, router]);
 
   return (
-    <article ref={ref} className="prose dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: html }} />
+    <Prose className="max-w-none">
+      <article ref={ref} dangerouslySetInnerHTML={{ __html: html }} />
+    </Prose>
   );
 }
 
-/** Wrap each Shiki code block and add a copy-to-clipboard button (DOM only, no eval). */
-function addCopyButtons(root: HTMLElement): void {
-  root.querySelectorAll<HTMLPreElement>('pre.shiki').forEach((pre) => {
-    if (pre.parentElement?.classList.contains('code-wrap')) return; // already enhanced
-    const wrap = document.createElement('div');
-    wrap.className = 'code-wrap not-prose';
-    pre.replaceWith(wrap);
-    wrap.appendChild(pre);
+// helpers ---------------------------------------------------------------------
 
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'code-copy';
-    btn.textContent = 'Copy';
-    btn.setAttribute('aria-label', 'Copy code');
-    btn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(pre.textContent ?? '');
-        btn.textContent = 'Copied';
-        setTimeout(() => (btn.textContent = 'Copy'), 1500);
-      } catch {
-        /* clipboard unavailable — ignore */
-      }
-    });
-    wrap.appendChild(btn);
-  });
-}
-
-const MERMAID_VARS_DARK = {
-  primaryColor: '#2d2d2d',
-  primaryTextColor: '#f5f5f5',
-  primaryBorderColor: '#555555',
-  lineColor: '#aaaaaa',
-  secondaryColor: '#1a1a1a',
-  tertiaryColor: '#3a3a3a',
+const MERMAID_FALLBACK_DARK = {
   background: '#1e1e1e',
   mainBkg: '#2d2d2d',
-  nodeBorder: '#555555',
+  secondaryColor: '#1a1a1a',
+  clusterBkg: '#262626',
+  primaryTextColor: '#f5f5f5',
+  lineColor: '#aaaaaa',
+  primaryBorderColor: '#555555',
+  clusterBorder: '#444444',
 };
-const MERMAID_VARS_LIGHT = {
-  primaryColor: '#f4f4f4',
-  primaryTextColor: '#111111',
-  primaryBorderColor: '#cccccc',
-  lineColor: '#777777',
-  secondaryColor: '#eeeeee',
-  tertiaryColor: '#ffffff',
+
+const MERMAID_FALLBACK_LIGHT = {
   background: '#ffffff',
   mainBkg: '#f4f4f4',
-  nodeBorder: '#cccccc',
+  secondaryColor: '#eeeeee',
+  clusterBkg: '#f8f8f8',
+  primaryTextColor: '#111111',
+  lineColor: '#777777',
+  primaryBorderColor: '#cccccc',
+  clusterBorder: '#dddddd',
 };
 
 let mermaidSeq = 0;
 
-/** Render (and re-render on theme toggle) mermaid blocks. mermaid is dynamically
- *  imported so it never touches the SSR/initial bundle. `isCancelled` lets an
- *  unmount/navigation abort mid-flight so we don't mutate a detached tree. */
+async function hydrateCodeBlocks(root: HTMLElement, isCancelled: () => boolean, roots: Root[]): Promise<void> {
+  const blocks = [...root.querySelectorAll<HTMLPreElement>('pre.shiki')].filter(
+    (pre) => !pre.closest('[data-code-block]'),
+  );
+  if (blocks.length === 0) return;
+
+  const [{ createRoot }, { CodeBlock }] = await Promise.all([
+    import('react-dom/client'),
+    import('@cloudvoyant/helical-react/code-block'),
+  ]);
+  if (isCancelled()) return;
+
+  for (const pre of blocks) {
+    if (!pre.isConnected || pre.closest('[data-code-block]')) continue;
+    const codeEl = pre.querySelector('code');
+    const langMatch = codeEl?.className.match(/language-(\S+)/);
+    const rawLang = langMatch?.[1] ?? 'text';
+    const language = rawLang === 'plaintext' ? 'text' : rawLang;
+    const code = pre.textContent ?? '';
+    const html = pre.outerHTML;
+
+    const host = document.createElement('div');
+    host.className = 'not-prose my-4';
+    pre.replaceWith(host);
+
+    const reactRoot = createRoot(host);
+    reactRoot.render(createElement(CodeBlock, { code, language, html }));
+    roots.push(reactRoot);
+  }
+}
+
+function resolveCssTokenHex(varName: string, fallback: string): string {
+  try {
+    const raw = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+    if (!raw) return fallback;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return fallback;
+    ctx.fillStyle = raw;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    if (a === 0) return fallback;
+    return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+  } catch {
+    return fallback;
+  }
+}
+
+function resolveMermaidThemeVariables(dark: boolean): Record<string, string> {
+  const fb = dark ? MERMAID_FALLBACK_DARK : MERMAID_FALLBACK_LIGHT;
+  const background = resolveCssTokenHex('--background', fb.background);
+  const card = resolveCssTokenHex('--card', fb.mainBkg);
+  const secondary = resolveCssTokenHex('--secondary', fb.secondaryColor);
+  const muted = resolveCssTokenHex('--muted', fb.clusterBkg);
+  const foreground = resolveCssTokenHex('--foreground', fb.primaryTextColor);
+  const mutedForeground = resolveCssTokenHex('--muted-foreground', fb.lineColor);
+  const primary = resolveCssTokenHex('--primary', fb.primaryBorderColor);
+  const border = resolveCssTokenHex('--border', fb.clusterBorder);
+
+  return {
+    darkMode: String(dark),
+    background,
+    mainBkg: card,
+    primaryColor: card,
+    primaryTextColor: foreground,
+    primaryBorderColor: primary,
+    nodeBorder: primary,
+    lineColor: mutedForeground,
+    secondaryColor: secondary,
+    secondaryTextColor: foreground,
+    secondaryBorderColor: border,
+    tertiaryColor: muted,
+    tertiaryTextColor: foreground,
+    tertiaryBorderColor: border,
+    clusterBkg: muted,
+    clusterBorder: border,
+    edgeLabelBackground: background,
+    textColor: foreground,
+    titleColor: foreground,
+    actorBkg: card,
+    actorBorder: primary,
+    actorTextColor: foreground,
+    actorLineColor: border,
+    signalColor: mutedForeground,
+    signalTextColor: foreground,
+    labelBoxBkgColor: card,
+    labelBoxBorderColor: border,
+    labelTextColor: foreground,
+    noteBkgColor: secondary,
+    noteBorderColor: border,
+    noteTextColor: foreground,
+  };
+}
+
 async function renderMermaid(root: HTMLElement, dark: boolean, isCancelled: () => boolean): Promise<void> {
-  // Fresh: raw `pre.mermaid`. Existing: rendered wrappers carrying source in `data-mermaid-src`.
   const fresh = [...root.querySelectorAll<HTMLElement>('pre.mermaid')].map((el) => ({
     el,
     src: el.textContent ?? '',
@@ -171,8 +227,8 @@ async function renderMermaid(root: HTMLElement, dark: boolean, isCancelled: () =
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: 'loose',
-    theme: dark ? 'dark' : 'default',
-    themeVariables: dark ? MERMAID_VARS_DARK : MERMAID_VARS_LIGHT,
+    theme: 'base',
+    themeVariables: resolveMermaidThemeVariables(dark),
   });
 
   for (const t of targets) {

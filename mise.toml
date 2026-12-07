@@ -1,27 +1,110 @@
-# =============================================================================
-# mise.toml - pnpm (TypeScript) template
-# Overlays the base mise.toml during scaffold. Tasks are file tasks under
-# mise-tasks/ (this template overrides only the tasks that differ from base).
-# =============================================================================
+# Workspace-level mise configuration managed by Premise.
+# Project lifecycle tasks are addressed with `mise run '//...:<task>'`.
+
+monorepo_root = true
 
 [env]
-_.path   = ['{{config_root}}/node_modules/.bin']
-PROJECT  = "diffwiki"
-TEMPLATE         = "mise-pnpm-template"
-VERSION  = "{{exec(command='node -p \"require(\\\"./package.json\\\").version\" 2>/dev/null || echo 0.1.0')}}"
+_.path = ["{{config_root}}/node_modules/.bin"]
 
 [tools]
-node       = "lts"
-pnpm       = "10"
-bats       = "latest"
-shellcheck = "latest"
-shfmt      = "latest"
-ripgrep           = "latest"
-fzf               = "latest"
+bun = "1.4.2"
+node = "24"
+ripgrep = "latest"
+fzf = "latest"
 "npm:@tobilu/qmd" = "2.5.3"
 
-[task_config]
-includes = ["mise-tasks"]
+[monorepo]
+config_roots = ["apps/*", "libs/*", "e2e/*"]
 
-[settings]
-experimental = true
+[tasks.install]
+description = "Install workspace Bun dependencies"
+run = "bun install"
+
+[tasks."install:latest"]
+description = "Install the latest published diffwiki CLI globally"
+run = '''
+set -euo pipefail
+npm install -g diffwiki@latest
+if command -v mise >/dev/null 2>&1; then
+  mise reshim
+fi
+'''
+
+[tasks."install:local"]
+description = "Build and install the local diffwiki CLI globally"
+depends = ["build"]
+run = '''
+set -euo pipefail
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+core_tgz="$(cd libs/diffwiki-core && npm pack --pack-destination "$tmp" | tail -n 1)"
+cli_tgz="$(cd apps/diffwiki && npm pack --pack-destination "$tmp" | tail -n 1)"
+npm install -g "$tmp/$core_tgz" "$tmp/$cli_tgz"
+if command -v mise >/dev/null 2>&1; then
+  mise reshim
+fi
+'''
+
+[tasks.build]
+description = "Build all workspace projects"
+depends = ["//...:build"]
+run = 'echo "Built all workspace projects."'
+
+[tasks.test]
+description = "Run all workspace unit and CLI tests"
+depends = ["//apps/...:test", "//libs/...:test"]
+run = 'echo "Passed all workspace unit tests."'
+
+[tasks."skills:build"]
+description = "Vendor shared agents and references into every skill"
+run = "bash scripts/skills-build.sh"
+
+[tasks."skills:validate"]
+description = "Validate agent skills: vendor drift, frontmatter, and self-containment"
+run = "bash scripts/skills-validate.sh"
+
+[tasks.lint]
+description = "Lint, typecheck, and validate skills across all workspace projects"
+depends = ["//...:lint", "skills:validate"]
+run = 'echo "Linted all workspace projects."'
+
+[tasks."format:check"]
+description = "Check formatting across all workspace projects"
+depends = ["//...:format:check"]
+run = 'echo "Formatting check passed."'
+
+[tasks.format]
+description = "Format all workspace projects"
+depends = ["//...:format"]
+run = 'echo "Formatted all workspace projects."'
+
+[tasks.dev]
+description = "Start local dev server for the wiki app"
+depends = ["//libs/diffwiki-core:build"]
+run = "bun run --cwd apps/wiki dev"
+
+[tasks.run]
+description = "Run the local diffwiki CLI"
+depends = ["//apps/diffwiki:build"]
+run = 'node apps/diffwiki/dist/bin.js "$@"'
+
+[tasks."build:pages"]
+description = "Build the diffwiki showcase site for GitHub Pages (from diffwiki.yaml)"
+depends = ["//...:build"]
+run = '''
+set -euo pipefail
+BASE="${1:-/diffwiki/}"
+OUT="${2:-dist-site}"
+DIFFWIKI_STATIC=1 DIFFWIKI_FORCE_BUILD=1 \
+  node apps/wiki/bin/export.mjs --project "$MISE_PROJECT_ROOT" --out "$OUT" --base "$BASE"
+'''
+
+[tasks.e2e]
+description = "Run browser end-to-end tests"
+depends = ["//e2e/wiki:test"]
+run = 'echo "Completed all E2E specs. Inspect retained outputs under e2e/outputs/wiki/."'
+
+[tasks."e2e:smoke"]
+description = "Run fast @smoke browser end-to-end tests"
+depends = ["//e2e/wiki:smoke"]
+run = 'echo "Completed @smoke E2E specs."'

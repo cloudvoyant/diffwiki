@@ -1,0 +1,90 @@
+---
+name: On Merge
+
+'on':
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: stable-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Validate and publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Plan release
+        id: plan
+        uses: cloudvoyant/premise@v0
+        with:
+          command: plan
+          flow: on-merge
+          release: auto
+
+      - name: Run on-merge validation
+        uses: cloudvoyant/premise@v0
+        with:
+          command: flow
+          flow: on-merge
+          release: none
+          install-premise: skip
+
+      - name: Publish GitHub release and tags
+        if: steps.plan.outputs.release_version != '' && steps.plan.outputs.has_github_release != 'false'
+        uses: cloudvoyant/premise@v0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          command: release
+          flow: on-merge
+          release: none
+          channel: stable
+          version: ${{ steps.plan.outputs.release_version }}
+          install-premise: skip
+
+      - name: Publish npm packages
+        if: steps.plan.outputs.release_version != '' && steps.plan.outputs.has_publishable_packages != 'false'
+        uses: cloudvoyant/premise@v0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        with:
+          command: packages
+          flow: on-merge
+          release: none
+          channel: stable
+          version: ${{ steps.plan.outputs.release_version }}
+          install-premise: skip
+
+  deploy-pages:
+    name: Deploy Diffwiki Pages
+    needs: release
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Build and upload Diffwiki showcase site
+        uses: ./.github/actions/build-site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
