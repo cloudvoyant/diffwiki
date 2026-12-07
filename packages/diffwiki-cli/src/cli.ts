@@ -636,7 +636,7 @@ async function pushAction(opts: PushCliOpts): Promise<void> {
       console.log(`Nothing new to push on ${result.branch} (in sync with origin/main).`);
     }
     if (result.excludedDrafts.length > 0) {
-      console.log(`Excluded ${result.excludedDrafts.length} draft article(s): ${result.excludedDrafts.join(', ')}`);
+      printExcludedDrafts(result.excludedDrafts);
     }
   } catch (error) {
     if (error instanceof SyncConflictError && opts.json) {
@@ -686,9 +686,7 @@ async function syncAction(opts: SyncCliOpts): Promise<void> {
       console.log(`${result.push.branch} is in sync with origin/main.`);
     }
     if (result.push.excludedDrafts.length > 0) {
-      console.log(
-        `Excluded ${result.push.excludedDrafts.length} draft article(s): ${result.push.excludedDrafts.join(', ')}`,
-      );
+      printExcludedDrafts(result.push.excludedDrafts);
     }
   } catch (error) {
     if (error instanceof SyncConflictError && opts.json) {
@@ -708,6 +706,19 @@ async function syncAction(opts: SyncCliOpts): Promise<void> {
       );
     }
     throw error;
+  }
+}
+
+const MAX_EXCLUDED_DRAFTS_SHOWN = 5;
+
+function printExcludedDrafts(drafts: string[]): void {
+  const hint = drafts.length > MAX_EXCLUDED_DRAFTS_SHOWN ? ' (--json for full list, --include-drafts to push)' : '';
+  console.log(`Excluded ${drafts.length} draft article(s)${hint}:`);
+  for (const rel of drafts.slice(0, MAX_EXCLUDED_DRAFTS_SHOWN)) {
+    console.log(`  - ${rel}`);
+  }
+  if (drafts.length > MAX_EXCLUDED_DRAFTS_SHOWN) {
+    console.log(`  ... and ${drafts.length - MAX_EXCLUDED_DRAFTS_SHOWN} more`);
   }
 }
 
