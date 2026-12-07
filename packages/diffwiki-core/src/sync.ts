@@ -397,7 +397,7 @@ export async function pushHome(opts?: PushOptions): Promise<PushResult> {
 
   let pushed = false;
   if (aheadCount > 0 && remoteBranchSha !== headSha) {
-    await runGitChecked(home, ['push', '--force-with-lease', 'origin', branch], runner);
+    await pushUserBranch(home, branch, runner);
     pushed = true;
   }
 
@@ -413,7 +413,7 @@ export async function pushHome(opts?: PushOptions): Promise<PushResult> {
     }
   } else if (aheadCount > 0) {
     if (!pushed) {
-      await runGitChecked(home, ['push', '--force-with-lease', 'origin', branch], runner);
+      await pushUserBranch(home, branch, runner);
       pushed = true;
     }
     openPr = await forge.createChangeRequest({
@@ -430,7 +430,7 @@ export async function pushHome(opts?: PushOptions): Promise<PushResult> {
     if (!openPr.conflictFree) {
       await runGitChecked(home, ['fetch', '--prune', 'origin'], runner);
       await rebaseWithAutostash(home, prefer, runner);
-      await runGitChecked(home, ['push', '--force-with-lease', 'origin', branch], runner);
+      await pushUserBranch(home, branch, runner);
       pushed = true;
       const refreshed = await forge.findOpenChangeRequest({ headBranch: branch, baseBranch: 'main' });
       if (!refreshed || !refreshed.conflictFree) {
@@ -615,6 +615,16 @@ async function runGit(
   env?: NodeJS.ProcessEnv,
 ): Promise<CommandOutput> {
   return runner('git', args, { cwd, env });
+}
+
+const GIT_PUSH_POST_BUFFER_BYTES = '524288000';
+
+async function pushUserBranch(home: string, branch: string, runner: CommandRunner): Promise<void> {
+  await runGitChecked(
+    home,
+    ['-c', `http.postBuffer=${GIT_PUSH_POST_BUFFER_BYTES}`, 'push', '--force-with-lease', 'origin', branch],
+    runner,
+  );
 }
 
 async function runGitChecked(
