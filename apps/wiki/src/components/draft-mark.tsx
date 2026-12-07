@@ -1,21 +1,35 @@
+import { Badge } from '@cloudvoyant/helical-react';
 import { cn } from '@/lib/utils';
 
-/**
- * Draft marker used on both the sidebar and the article page: a small, heavy,
- * all-caps yellow "DRAFT" label — distinct from the audience lock, and pushed to
- * the far right by the caller.
- */
-export function DraftMark({ className }: { className?: string }) {
+// types -----------------------------------------------------------------------
+
+export interface DraftMarkProps {
+  variant?: 'label' | 'dot';
+  className?: string;
+}
+
+// api -------------------------------------------------------------------------
+
+export function DraftMark({ variant = 'label', className }: DraftMarkProps) {
+  if (variant === 'dot') {
+    return (
+      <span
+        role="img"
+        aria-label="Draft"
+        title="Draft — not yet published"
+        className={cn('inline-block size-1.5 shrink-0 rounded-full bg-info', className)}
+      />
+    );
+  }
+
   return (
-    <span
+    <Badge
+      variant="subtle"
+      color="info"
       title="Draft — not yet published"
-      className={cn(
-        // no-underline so it doesn't pick up the nav link's hover underline.
-        'shrink-0 text-[0.625rem] font-bold uppercase tracking-wide text-amber-500 no-underline hover:no-underline',
-        className,
-      )}
+      className={cn('shrink-0 font-semibold no-underline hover:no-underline', className)}
     >
       Draft
-    </span>
+    </Badge>
   );
 }

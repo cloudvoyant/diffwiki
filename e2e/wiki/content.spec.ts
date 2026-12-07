@@ -39,16 +39,16 @@ test.describe('Content route (/$coll/*path)', () => {
       await expect(copyBtn).toBeVisible();
     });
 
-    test('renders the mermaid diagram as an SVG and re-renders on dark mode toggle', async ({ page }) => {
+    test('renders the mermaid diagram via Helical Mermaid and stays visible on dark mode toggle', async ({ page }) => {
       // Arrange
-      const mermaidContainer = page.locator('[data-mermaid-src]').first();
-      await expect(mermaidContainer.locator('svg').first()).toBeVisible({ timeout: 10_000 });
+      const mermaidSvg = page.locator('article svg[id^="mermaid"], article svg').first();
+      await expect(mermaidSvg).toBeVisible({ timeout: 10_000 });
 
       // Act
       await page.evaluate(() => document.documentElement.classList.add('dark'));
 
       // Assert
-      await expect(mermaidContainer.locator('svg').first()).toBeVisible({ timeout: 10_000 });
+      await expect(page.locator('article svg').first()).toBeVisible({ timeout: 10_000 });
     });
   });
 

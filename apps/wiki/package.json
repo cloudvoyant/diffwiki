@@ -16,7 +16,7 @@
   },
   "scripts": {
     "dev": "vite dev --port 3000",
-    "dev:e2e": "vite dev --port 3100",
+    "dev:e2e": "vite dev --port 3100 --bypass-lock",
     "build": "node bin/sync-ui.mjs && vite build",
     "build:static": "node bin/sync-ui.mjs && vite build --outDir dist-static",
     "export": "node bin/export.mjs",
@@ -31,7 +31,6 @@
     "@cloudvoyant/helical-react": "^0.25.1",
     "@cloudvoyant/helical-ui": "^0.25.1",
     "@logtape/logtape": "^2.2.4",
-    "@tailwindcss/typography": "^0.5.16",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/react-router": "^1.170.18",
     "@tanstack/react-start": "^1.168.32",

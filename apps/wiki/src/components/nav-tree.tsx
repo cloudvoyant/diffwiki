@@ -74,7 +74,7 @@ function toNavTreeNode(node: TreeNode, inherit: Inherit): NavTreeNode {
         {showLock && <AudienceIcon audience={node.audience} />}
       </>
     ),
-    trailing: showDraft ? <DraftMark className="shrink-0 self-center" /> : undefined,
+    trailing: showDraft ? <DraftMark variant="dot" className="shrink-0 self-center" /> : undefined,
     children: node.children?.map((child) => toNavTreeNode(child, nextInherit)),
   };
 }

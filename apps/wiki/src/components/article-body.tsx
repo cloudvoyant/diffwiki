@@ -17,8 +17,8 @@ export function ArticleBody({ html }: { html: string }) {
 
     let cancelled = false;
     const isCancelled = () => cancelled;
-    const codeRoots: Root[] = [];
-    void hydrateCodeBlocks(root, isCancelled, codeRoots);
+    const islandRoots: Root[] = [];
+    void hydrateRichMarkdown(root, isCancelled, islandRoots);
 
     const onClick = STATIC_EXPORT
       ? null
@@ -49,21 +49,12 @@ export function ArticleBody({ html }: { html: string }) {
         };
     if (onClick) root.addEventListener('click', onClick, true);
 
-    const paint = () => {
-      if (!cancelled) void renderMermaid(root, document.documentElement.classList.contains('dark'), isCancelled);
-    };
-    paint();
-
-    const observer = new MutationObserver(() => paint());
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-
     const isFreshFence = (n: Node) =>
       n instanceof HTMLElement &&
       (n.matches('pre.shiki, pre.mermaid') || n.querySelector('pre.shiki, pre.mermaid') !== null);
     const contentObserver = new MutationObserver((records) => {
       if (records.some((r) => [...r.addedNodes].some(isFreshFence))) {
-        void hydrateCodeBlocks(root, isCancelled, codeRoots);
-        paint();
+        void hydrateRichMarkdown(root, isCancelled, islandRoots);
       }
     });
     contentObserver.observe(root, { childList: true, subtree: true });
@@ -71,10 +62,9 @@ export function ArticleBody({ html }: { html: string }) {
     return () => {
       cancelled = true;
       if (onClick) root.removeEventListener('click', onClick, true);
-      observer.disconnect();
       contentObserver.disconnect();
       queueMicrotask(() => {
-        for (const r of codeRoots) r.unmount();
+        for (const r of islandRoots) r.unmount();
       });
     };
   }, [html, router]);
@@ -88,164 +78,52 @@ export function ArticleBody({ html }: { html: string }) {
 
 // helpers ---------------------------------------------------------------------
 
-const MERMAID_FALLBACK_DARK = {
-  background: '#1e1e1e',
-  mainBkg: '#2d2d2d',
-  secondaryColor: '#1a1a1a',
-  clusterBkg: '#262626',
-  primaryTextColor: '#f5f5f5',
-  lineColor: '#aaaaaa',
-  primaryBorderColor: '#555555',
-  clusterBorder: '#444444',
-};
-
-const MERMAID_FALLBACK_LIGHT = {
-  background: '#ffffff',
-  mainBkg: '#f4f4f4',
-  secondaryColor: '#eeeeee',
-  clusterBkg: '#f8f8f8',
-  primaryTextColor: '#111111',
-  lineColor: '#777777',
-  primaryBorderColor: '#cccccc',
-  clusterBorder: '#dddddd',
-};
-
-let mermaidSeq = 0;
-
-async function hydrateCodeBlocks(root: HTMLElement, isCancelled: () => boolean, roots: Root[]): Promise<void> {
-  const blocks = [...root.querySelectorAll<HTMLPreElement>('pre.shiki')].filter(
+async function hydrateRichMarkdown(root: HTMLElement, isCancelled: () => boolean, roots: Root[]): Promise<void> {
+  const codeBlocks = [...root.querySelectorAll<HTMLPreElement>('pre.shiki')].filter(
     (pre) => !pre.closest('[data-code-block]'),
   );
-  if (blocks.length === 0) return;
+  const mermaidBlocks = [...root.querySelectorAll<HTMLElement>('pre.mermaid')];
+  if (codeBlocks.length === 0 && mermaidBlocks.length === 0) return;
 
-  const [{ createRoot }, { CodeBlock }] = await Promise.all([
-    import('react-dom/client'),
-    import('@cloudvoyant/helical-react/code-block'),
-  ]);
+  const { createRoot } = await import('react-dom/client');
   if (isCancelled()) return;
 
-  for (const pre of blocks) {
-    if (!pre.isConnected || pre.closest('[data-code-block]')) continue;
-    const codeEl = pre.querySelector('code');
-    const langMatch = codeEl?.className.match(/language-(\S+)/);
-    const rawLang = langMatch?.[1] ?? 'text';
-    const language = rawLang === 'plaintext' ? 'text' : rawLang;
-    const code = pre.textContent ?? '';
-    const html = pre.outerHTML;
+  if (codeBlocks.length > 0) {
+    const { CodeBlock } = await import('@cloudvoyant/helical-react/code-block');
+    if (isCancelled()) return;
+    for (const pre of codeBlocks) {
+      if (!pre.isConnected || pre.closest('[data-code-block]')) continue;
+      const codeEl = pre.querySelector('code');
+      const langMatch = codeEl?.className.match(/language-(\S+)/);
+      const rawLang = langMatch?.[1] ?? 'text';
+      const language = rawLang === 'plaintext' ? 'text' : rawLang;
+      const code = pre.textContent ?? '';
+      const html = pre.outerHTML;
 
-    const host = document.createElement('div');
-    host.className = 'not-prose my-4';
-    pre.replaceWith(host);
+      const host = document.createElement('div');
+      host.className = 'not-prose my-4';
+      pre.replaceWith(host);
 
-    const reactRoot = createRoot(host);
-    reactRoot.render(createElement(CodeBlock, { code, language, html }));
-    roots.push(reactRoot);
+      const reactRoot = createRoot(host);
+      reactRoot.render(createElement(CodeBlock, { code, language, html }));
+      roots.push(reactRoot);
+    }
   }
-}
 
-function resolveCssTokenHex(varName: string, fallback: string): string {
-  try {
-    const raw = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
-    if (!raw) return fallback;
-    const canvas = document.createElement('canvas');
-    canvas.width = 1;
-    canvas.height = 1;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return fallback;
-    ctx.fillStyle = raw;
-    ctx.fillRect(0, 0, 1, 1);
-    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
-    if (a === 0) return fallback;
-    return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
-  } catch {
-    return fallback;
-  }
-}
+  if (mermaidBlocks.length > 0) {
+    const { Mermaid } = await import('@cloudvoyant/helical-react/mermaid');
+    if (isCancelled()) return;
+    for (const pre of mermaidBlocks) {
+      if (!pre.isConnected) continue;
+      const code = pre.textContent ?? '';
 
-function resolveMermaidThemeVariables(dark: boolean): Record<string, string> {
-  const fb = dark ? MERMAID_FALLBACK_DARK : MERMAID_FALLBACK_LIGHT;
-  const background = resolveCssTokenHex('--background', fb.background);
-  const card = resolveCssTokenHex('--card', fb.mainBkg);
-  const secondary = resolveCssTokenHex('--secondary', fb.secondaryColor);
-  const muted = resolveCssTokenHex('--muted', fb.clusterBkg);
-  const foreground = resolveCssTokenHex('--foreground', fb.primaryTextColor);
-  const mutedForeground = resolveCssTokenHex('--muted-foreground', fb.lineColor);
-  const primary = resolveCssTokenHex('--primary', fb.primaryBorderColor);
-  const border = resolveCssTokenHex('--border', fb.clusterBorder);
+      const host = document.createElement('div');
+      host.className = 'not-prose my-4';
+      pre.replaceWith(host);
 
-  return {
-    darkMode: String(dark),
-    background,
-    mainBkg: card,
-    primaryColor: card,
-    primaryTextColor: foreground,
-    primaryBorderColor: primary,
-    nodeBorder: primary,
-    lineColor: mutedForeground,
-    secondaryColor: secondary,
-    secondaryTextColor: foreground,
-    secondaryBorderColor: border,
-    tertiaryColor: muted,
-    tertiaryTextColor: foreground,
-    tertiaryBorderColor: border,
-    clusterBkg: muted,
-    clusterBorder: border,
-    edgeLabelBackground: background,
-    textColor: foreground,
-    titleColor: foreground,
-    actorBkg: card,
-    actorBorder: primary,
-    actorTextColor: foreground,
-    actorLineColor: border,
-    signalColor: mutedForeground,
-    signalTextColor: foreground,
-    labelBoxBkgColor: card,
-    labelBoxBorderColor: border,
-    labelTextColor: foreground,
-    noteBkgColor: secondary,
-    noteBorderColor: border,
-    noteTextColor: foreground,
-  };
-}
-
-async function renderMermaid(root: HTMLElement, dark: boolean, isCancelled: () => boolean): Promise<void> {
-  const fresh = [...root.querySelectorAll<HTMLElement>('pre.mermaid')].map((el) => ({
-    el,
-    src: el.textContent ?? '',
-    rendered: false,
-  }));
-  const existing = [...root.querySelectorAll<HTMLElement>('[data-mermaid-src]')].map((el) => ({
-    el,
-    src: el.getAttribute('data-mermaid-src') ?? '',
-    rendered: true,
-  }));
-  const targets = [...fresh, ...existing];
-  if (targets.length === 0) return;
-
-  const mermaid = (await import('mermaid')).default;
-  if (isCancelled()) return;
-  mermaid.initialize({
-    startOnLoad: false,
-    securityLevel: 'loose',
-    theme: 'base',
-    themeVariables: resolveMermaidThemeVariables(dark),
-  });
-
-  for (const t of targets) {
-    try {
-      const { svg } = await mermaid.render(`wiki-mmd-${Date.now()}-${mermaidSeq++}`, t.src);
-      if (isCancelled()) return;
-      if (t.rendered) {
-        t.el.innerHTML = svg;
-      } else {
-        const div = document.createElement('div');
-        div.className = 'not-prose my-4 flex justify-center overflow-x-auto [&>svg]:max-w-full';
-        div.setAttribute('data-mermaid-src', t.src);
-        div.innerHTML = svg;
-        t.el.replaceWith(div);
-      }
-    } catch {
-      /* invalid diagram — leave the source block as-is */
+      const reactRoot = createRoot(host);
+      reactRoot.render(createElement(Mermaid, { code }));
+      roots.push(reactRoot);
     }
   }
 }

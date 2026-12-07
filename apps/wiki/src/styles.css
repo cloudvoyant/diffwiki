@@ -2,7 +2,6 @@
 @source '../../../libs/ui/src';
 @source '../node_modules/@cloudvoyant/helical-react/dist';
 @source '../node_modules/@cloudvoyant/helical-ui/dist';
-@plugin '@tailwindcss/typography';
 @import 'tw-animate-css';
 @import '@cloudvoyant/helical-ui/theme.css';
 @import '@cloudvoyant/helical-ui/themes.css';
@@ -59,65 +58,6 @@
   font-style: var(--shiki-dark-font-style) !important;
   font-weight: var(--shiki-dark-font-weight) !important;
   text-decoration: var(--shiki-dark-text-decoration) !important;
-}
-
-/* ── Prose typography overrides (theme-aware via Helical tokens) ────────── */
-.prose {
-  --tw-prose-body: var(--foreground);
-  --tw-prose-headings: var(--foreground);
-  --tw-prose-lead: var(--muted-foreground);
-  --tw-prose-links: var(--primary);
-  --tw-prose-bold: var(--foreground);
-  --tw-prose-counters: var(--muted-foreground);
-  --tw-prose-bullets: var(--border);
-  --tw-prose-hr: var(--border);
-  --tw-prose-quotes: var(--foreground);
-  --tw-prose-quote-borders: var(--border);
-  --tw-prose-captions: var(--muted-foreground);
-  --tw-prose-code: var(--foreground);
-  --tw-prose-th-borders: var(--border);
-  --tw-prose-td-borders: var(--border);
-  font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
-  max-width: none;
-  overflow-wrap: break-word;
-}
-.prose :where(h1, h2, h3, h4, h5, h6) {
-  font-family: var(--font-heading, var(--font-sans, inherit));
-}
-.prose :where(code):not(pre code) {
-  background-color: var(--muted);
-  color: var(--foreground);
-  padding: 0.15em 0.4em;
-  border-radius: 0.3rem;
-  font-size: 0.85em;
-  font-weight: 500;
-  font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace);
-  border: 1px solid var(--border);
-}
-.prose :where(code):not(pre code)::before,
-.prose :where(code):not(pre code)::after {
-  content: none;
-}
-.prose :where(pre):not([data-code-block] pre) {
-  border-radius: 0.5rem;
-  padding: 1rem 1.25rem;
-  overflow-x: auto;
-  border: 1px solid var(--border);
-  font-size: 0.85em;
-  line-height: 1.6;
-}
-.prose :where(pre) code {
-  background: transparent;
-  border: none;
-  padding: 0;
-  font-weight: inherit;
-  color: inherit;
-  font-size: inherit;
-}
-.prose :where(table) {
-  display: block;
-  width: 100%;
-  overflow-x: auto;
 }
 
 /* Vertical roll for the cycling home-page tagline (see libs/ui CyclingText). */
