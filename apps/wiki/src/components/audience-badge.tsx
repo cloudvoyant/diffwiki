@@ -6,14 +6,10 @@ import type { Audience } from '@/lib/types';
 // api -------------------------------------------------------------------------
 
 export function AudienceBadge({ audience = 'public', className }: { audience?: Audience; className?: string }) {
-  const { Icon, label, hint } = META[audience] ?? META.public;
+  const { Icon, label, hint, color } = META[audience] ?? META.public;
   return (
-    <Badge
-      variant="outline"
-      title={hint}
-      className={cn('gap-1 border-muted-foreground/30 font-normal text-muted-foreground', className)}
-    >
-      <Icon aria-hidden />
+    <Badge variant="subtle" color={color} size="sm" title={hint} className={cn('gap-1', className)}>
+      <Icon className="size-3 shrink-0" aria-hidden />
       {label}
     </Badge>
   );
@@ -37,7 +33,12 @@ export function AudienceIcon({ audience, className }: { audience?: Audience; cla
 // helpers ---------------------------------------------------------------------
 
 const META = {
-  public: { Icon: Globe, label: 'Public', hint: 'Public — published to the static site' },
-  private: { Icon: Lock, label: 'Private', hint: 'Private — never published to the static site' },
-  system: { Icon: Shield, label: 'System', hint: 'System — diffwiki-internal; hidden unless showSystem is enabled' },
+  public: { Icon: Globe, label: 'Public', hint: 'Public — published to the static site', color: 'success' },
+  private: { Icon: Lock, label: 'Private', hint: 'Private — never published to the static site', color: 'secondary' },
+  system: {
+    Icon: Shield,
+    label: 'System',
+    hint: 'System — diffwiki-internal; hidden unless showSystem is enabled',
+    color: 'warn',
+  },
 } as const;

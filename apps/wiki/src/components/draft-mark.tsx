@@ -26,6 +26,7 @@ export function DraftMark({ variant = 'label', className }: DraftMarkProps) {
     <Badge
       variant="subtle"
       color="info"
+      size="sm"
       title="Draft — not yet published"
       className={cn('shrink-0 font-semibold no-underline hover:no-underline', className)}
     >
