@@ -3,6 +3,10 @@
   "version": "0.20.0",
   "private": true,
   "description": "diffwiki — a git-based knowledge base CLI (monorepo root)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/difflab-io/diffwiki.git"
+  },
   "workspaces": [
     "apps/*",
     "libs/*",

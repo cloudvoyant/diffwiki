@@ -3,11 +3,11 @@
 site:
   # Top-nav GitHub link points at THIS project's repo. (The diffwiki logo +
   # wordmark are fixed branding — not configurable.)
-  repo: https://github.com/cloudvoyant/diffwiki
+  repo: https://github.com/difflab-io/diffwiki
   # Footer notice — covers the site/software; article content stays © its authors.
   copyright:
-    text: © 2026 Cloudvoyant, Inc.
-    url: https://cloudvoyant.io
+    text: © 2026 Difflab
+    url: https://github.com/difflab-io
   home:
     # No tagline → the home page shows its animated default ("your <cycling> knowledge base").
     cards:

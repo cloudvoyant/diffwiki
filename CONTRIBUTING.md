@@ -5,7 +5,7 @@
 Fork and clone the repository:
 
 ```bash
-git clone https://github.com/cloudvoyant/diffwiki.git
+git clone https://github.com/difflab-io/diffwiki.git
 cd diffwiki
 mise install                     # Install tools declared in mise.toml
 mise run install                 # Install project dependencies (semantic-release)

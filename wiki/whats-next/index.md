@@ -50,7 +50,7 @@ diffwiki is developed in the open, and this roadmap is an ordered sequence of wo
 
 diffwiki is developed in the open, and feedback is genuinely welcome. To request a feature or report a bug, open an issue on GitHub:
 
-- **[github.com/cloudvoyant/diffwiki/issues](https://github.com/cloudvoyant/diffwiki/issues)**
+- **[github.com/difflab-io/diffwiki/issues](https://github.com/difflab-io/diffwiki/issues)**
 
 The GitHub link in the top navigation goes to the same repository, so you are only ever a click away from filing something. If you have an idea from the roadmap above you want to push on, or a rough edge in the [User Guide](/user-guide), an issue is the best place to start the conversation.
 

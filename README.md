@@ -1,10 +1,16 @@
 # diffwiki
 
+[![npm version](https://img.shields.io/npm/v/diffwiki)](https://www.npmjs.com/package/diffwiki)
+[![GitHub release](https://img.shields.io/github/v/release/difflab-io/diffwiki)](https://github.com/difflab-io/diffwiki/releases)
+[![CI](https://github.com/difflab-io/diffwiki/actions/workflows/on-merge.yml/badge.svg)](https://github.com/difflab-io/diffwiki/actions/workflows/on-merge.yml)
+[![Docs](https://img.shields.io/badge/docs-difflab--io.github.io-blue)](https://difflab-io.github.io/diffwiki/)
+[![License: MIT](https://img.shields.io/npm/l/diffwiki)](https://github.com/difflab-io/diffwiki)
+
 diffwiki is a git-based personal knowledge base: manage topic-specific markdown wikis
 ("collections") from your terminal — globally or attached to any repository — with real
 full-text search and a local web UI.
 
-> **Live showcase:** https://cloudvoyant.github.io/diffwiki/ — a diffwiki that documents itself, built from `wiki/` and deployed by diffwiki's own static exporter.
+> **Live showcase:** https://difflab-io.github.io/diffwiki/ — a diffwiki that documents itself, built from `wiki/` and deployed by diffwiki's own static exporter.
 
 ## Features
 
@@ -33,7 +39,7 @@ Run `mise install` to install all tools, then `mise run install` for any additio
 ## Quick Start
 
 ```bash
-git clone <your-repo>
+git clone https://github.com/difflab-io/diffwiki.git
 cd diffwiki
 mise install
 ```

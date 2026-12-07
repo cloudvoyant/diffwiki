@@ -3,6 +3,11 @@
   "version": "0.20.0",
   "description": "diffwiki search plugin driving the qmd CLI (keyword/semantic/hybrid)",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/difflab-io/diffwiki.git",
+    "directory": "libs/diffwiki-qmd"
+  },
   "type": "module",
   "bin": {
     "diffwiki-qmd": "./dist/bin.js"

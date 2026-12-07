@@ -1,6 +1,12 @@
 {
   "name": "diffwiki-app",
   "version": "0.20.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/difflab-io/diffwiki.git",
+    "directory": "apps/wiki"
+  },
   "type": "module",
   "imports": {
     "#/*": "./src/*"
