@@ -1,3 +1,10 @@
+# [0.20.0](https://github.com/cloudvoyant/diffwiki/compare/v0.19.0...v0.20.0) (2026-12-07)
+
+
+### Features
+
+* add global wiki git sync and collection removal ([#24](https://github.com/cloudvoyant/diffwiki/issues/24)) ([64531ba](https://github.com/cloudvoyant/diffwiki/commit/64531baa531936de4799265fa9ca0c6d12da6902))
+
 # [0.19.0](https://github.com/cloudvoyant/diffwiki/compare/v0.18.0...v0.19.0) (2026-11-12)
 
 
