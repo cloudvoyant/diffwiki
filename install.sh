@@ -5,8 +5,8 @@ Installer script for diffwiki
 Downloads and installs the latest release from GitHub.
 
 Usage:
-  curl -fsSL https://raw.githubusercontent.com/cloudvoyant/diffwiki/main/install.sh | bash
-  wget -qO- https://raw.githubusercontent.com/cloudvoyant/diffwiki/main/install.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/difflab-io/diffwiki/main/install.sh | bash
+  wget -qO- https://raw.githubusercontent.com/difflab-io/diffwiki/main/install.sh | bash
 
 Options:
   --version VERSION    Install specific version (default: latest)
@@ -18,7 +18,7 @@ set -euo pipefail
 
 # CONFIGURATION ----------------------------------------------------------------
 DEFAULT_INSTALL_DIR="$HOME/.local/bin"
-GITHUB_ORG="cloudvoyant"
+GITHUB_ORG="difflab-io"
 GITHUB_REPO="diffwiki"
 INSTALL_DIR="${INSTALL_DIR:-$DEFAULT_INSTALL_DIR}"
 VERSION="${VERSION:-latest}"
@@ -39,7 +39,7 @@ while [[ $# -gt 0 ]]; do
 Installer for diffwiki
 
 Usage:
-  curl -fsSL https://raw.githubusercontent.com/cloudvoyant/diffwiki/main/install.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/difflab-io/diffwiki/main/install.sh | bash
   bash install.sh [OPTIONS]
 
 Options:

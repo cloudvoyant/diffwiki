@@ -70,7 +70,7 @@ export function AppSidebar({ tree, site }: { tree: CollectionTree[]; site?: Site
       <SidebarFooter className="flex-row items-center gap-1 border-t px-2 py-2">
         <SettingsDialog />
         <a
-          href={site?.repo ?? 'https://github.com/cloudvoyant/diffwiki'}
+          href={site?.repo ?? 'https://github.com/difflab-io/diffwiki'}
           target="_blank"
           rel="noreferrer noopener"
           aria-label="Project repository"

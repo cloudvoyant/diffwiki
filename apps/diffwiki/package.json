@@ -3,6 +3,11 @@
   "version": "0.20.0",
   "description": "diffwiki command-line interface",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/difflab-io/diffwiki.git",
+    "directory": "apps/diffwiki"
+  },
   "type": "module",
   "bin": {
     "diffwiki": "./dist/bin.js"
@@ -12,7 +17,8 @@
     "templates"
   ],
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
     "build": "tsup",

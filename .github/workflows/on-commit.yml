@@ -10,7 +10,7 @@ name: On Commit
       - main
 
 permissions:
-  contents: read
+  contents: write
   id-token: write
 
 jobs:
@@ -26,16 +26,40 @@ jobs:
           persist-credentials: false
 
       - name: Run on-commit flow
+        id: flow
         uses: cloudvoyant/premise@v0
-        env:
-          NODE_AUTH_TOKEN: >-
-            ${{ github.event_name == 'push' &&
-            contains(github.event.head_commit.message, '[publish-rc]') &&
-            secrets.NPM_TOKEN || '' }}
         with:
           flow: on-commit
           release: auto
           install-premise: build
+
+      - name: Publish RC GitHub release and tags
+        if: steps.flow.outputs.should_publish_rc == 'true'
+        uses: cloudvoyant/premise@v0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          command: release
+          flow: on-commit
+          release: none
+          channel: rc
+          version: ${{ steps.flow.outputs.release_version }}
+          install-premise: skip
+
+      - name: Publish RC npm packages
+        if: steps.flow.outputs.should_publish_rc == 'true'
+        uses: cloudvoyant/premise@v0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        with:
+          command: packages
+          flow: on-commit
+          release: none
+          channel: rc
+          version: ${{ steps.flow.outputs.release_version }}
+          install-premise: skip
 
   verify-docs:
     name: Verify Docs
