@@ -1,7 +1,7 @@
 import { listArticleTree, readArticle } from './browse';
 import { listCollections } from './collections';
 import { ArticleNotFoundError } from './errors';
-import { renderArticle } from './render';
+import { extractArticleLinks } from './render';
 import type { ArticleNode, GraphEdge, GraphNode, LinkGraph, LocalGraph } from './types';
 
 /** Namespaced id for a tag hub node, kept distinct from article ids (`coll/slug`). */
@@ -31,7 +31,7 @@ async function collectArticle(
   }
   const id = `${coll}/${slug}`;
   outNodes.push({ id, kind: 'article', coll, slug, title: art.title ?? fallbackTitle ?? slug });
-  const { links } = await renderArticle(art.body, { coll, slug, isIndex: art.isIndex });
+  const links = await extractArticleLinks(art.body, { coll, slug, isIndex: art.isIndex });
   for (const target of links) outEdges.push({ source: id, target, kind: 'link' });
   for (const tag of art.tags) outTags.push({ source: id, tag });
 }

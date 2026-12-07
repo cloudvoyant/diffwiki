@@ -245,6 +245,39 @@ function rehypeMarkMermaid() {
 }
 
 /**
+ * Shared Shiki processor: `lazy: true` loads only the languages actually used in
+ * code fences on demand, and freezing once at module scope reuses a single Shiki
+ * highlighter across all article renders instead of loading 200+ grammars per page.
+ */
+const shikiProcessor = unified()
+  .use(rehypeShiki, {
+    themes: { light: 'github-light', dark: 'github-dark' },
+    defaultColor: false,
+    langs: [],
+    lazy: true,
+    langAlias: LANG_ALIASES,
+    // `defaultLanguage` styles fences with no language, `fallbackLanguage` those
+    // with an unknown one — both as plaintext, so every code block renders as a
+    // themed `pre.shiki`, never a bare dark <pre>.
+    defaultLanguage: 'plaintext',
+    fallbackLanguage: 'plaintext',
+  })
+  .freeze();
+
+/**
+ * Extract internal outgoing links (`coll/slug` node ids) from markdown without
+ * running Shiki syntax highlighting or HTML stringification. Used by the link
+ * graph builder so indexing a wiki stays fast.
+ */
+export async function extractArticleLinks(body: string, ctx: RenderContext): Promise<string[]> {
+  const links: string[] = [];
+  const processor = unified().use(remarkParse).use(remarkGfm).use(remarkRehype).use(rehypeCollectLinks, links, ctx);
+  const tree = processor.parse(body);
+  await processor.run(tree);
+  return links;
+}
+
+/**
  * Render an article body (markdown) to Shiki-highlighted HTML plus its table of
  * contents. Rewrites relative inter-page links to in-app routes and collects the
  * article's internal outgoing links (`coll/slug` node ids) for the knowledge graph.
@@ -256,28 +289,19 @@ function rehypeMarkMermaid() {
 export async function renderArticle(body: string, ctx: RenderContext): Promise<RenderedArticle> {
   const toc: TocItem[] = [];
   const links: string[] = [];
-  const pipeline = unified()
+  const preProcessor = unified()
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkRehype)
     .use(rehypeSlug)
     .use(rehypeCollectToc, toc)
-    .use(rehypeCollectLinks, links, ctx);
-  const file = await pipeline
+    .use(rehypeCollectLinks, links, ctx)
     .use(rehypeStripLeadingH1)
     .use(rehypeMarkMermaid)
-    .use(rehypeRewriteLinks, ctx)
-    .use(rehypeShiki, {
-      themes: { light: 'github-light', dark: 'github-dark' },
-      defaultColor: false,
-      langAlias: LANG_ALIASES,
-      // `defaultLanguage` styles fences with no language, `fallbackLanguage` those
-      // with an unknown one — both as plaintext, so every code block renders as a
-      // themed `pre.shiki` (light background + copy button), never a bare dark <pre>.
-      defaultLanguage: 'plaintext',
-      fallbackLanguage: 'plaintext',
-    })
-    .use(rehypeStringify)
-    .process(body);
-  return { html: String(file), toc, links };
+    .use(rehypeRewriteLinks, ctx);
+  const parsed = preProcessor.parse(body);
+  const hast = (await preProcessor.run(parsed)) as Root;
+  const highlighted = (await shikiProcessor.run(hast)) as Root;
+  const html = unified().use(rehypeStringify).stringify(highlighted);
+  return { html, toc, links };
 }
