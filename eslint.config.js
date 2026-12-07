@@ -13,9 +13,9 @@ export default tseslint.config(
       },
     },
   },
-  // React app (apps/wiki) — browser globals + react-hooks rules
+  // React app (apps/wiki) and private UI library (libs/ui) — browser globals + react-hooks rules
   {
-    files: ['apps/**/*.{ts,tsx}'],
+    files: ['apps/wiki/**/*.{ts,tsx}', 'libs/ui/**/*.{ts,tsx}'],
     plugins: {
       'react-hooks': reactHooks,
     },
@@ -31,7 +31,9 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist/',
+      '**/dist-static/',
       '**/node_modules/',
+      '**/vendor/',
       '**/.tanstack/',
       '**/.output/',
       '**/routeTree.gen.ts',

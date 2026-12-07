@@ -1,0 +1,45 @@
+[tools]
+bun = "1.4.2"
+node = "24"
+
+[tasks.install]
+description = "Install Bun dependencies"
+depends = ["//:install"]
+run = 'echo "Workspace dependencies installed"'
+
+[tasks.build]
+description = "Typecheck e2e/wiki specs"
+depends = ["install"]
+run = "bunx tsc --noEmit"
+
+[tasks."install-browsers"]
+description = "Install Playwright Chromium browser"
+depends = ["install"]
+run = "bunx playwright install chromium"
+
+[tasks.test]
+description = "Run all Playwright BDD E2E specs"
+depends = ["//apps/diffwiki:build", "//apps/wiki:build", "build", "install-browsers"]
+run = "bun run test"
+
+[tasks.smoke]
+description = "Run fast @smoke Playwright BDD specs"
+depends = ["//apps/diffwiki:build", "//apps/wiki:build", "build", "install-browsers"]
+run = "bun run smoke"
+
+[tasks.lint]
+description = "Lint and typecheck e2e/wiki specs"
+depends = ["install"]
+run = "bun run lint"
+
+[tasks.format]
+description = "Format e2e/wiki files"
+depends = ["install"]
+dir = "{{ config_root }}/../.."
+run = 'bunx prettier --write "e2e/wiki/**/*.ts"'
+
+[tasks."format:check"]
+description = "Check formatting for e2e/wiki"
+depends = ["install"]
+dir = "{{ config_root }}/../.."
+run = 'bunx prettier --check "e2e/wiki/**/*.ts"'

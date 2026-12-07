@@ -45,8 +45,8 @@ zig-out/
 
 # Package manager files
 *.lock
-# Rust: keep the committed lock for reproducible git-tag/`cargo install --git`
-# consumers (rust template ships Cargo.lock; the broad *.lock above would hide it).
+# Keep committed lockfiles for reproducible Bun / Cargo builds
+!bun.lock
 !Cargo.lock
 package-lock.json
 yarn.lock
@@ -136,3 +136,6 @@ test-results/
 
 # TanStack Router generated file
 apps/wiki/src/routeTree.gen.ts
+
+# E2E retained outputs
+e2e/outputs/

@@ -1,18 +1,11 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { Check, ChevronDown, X } from 'lucide-react';
-import { loadSearch, loadCollections, loadSearchModes } from '../lib/data-source';
+import { Badge, Button, Popover, PopoverContent, PopoverTrigger } from '@cloudvoyant/helical-react';
+import { loadCollections, loadSearch, loadSearchModes } from '../lib/data-source';
 import { PageLayout } from '../components/page-layout';
 import { SearchBox } from '../components/search-box';
 import { InspectChunk } from '../components/inspect-chunk';
-import { Badge } from '../components/ui/badge';
-import { Button } from '../components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '../components/ui/dropdown-menu';
 import { cn } from '../lib/utils';
 import type { CollectionInfo, SearchResultItem } from '../lib/types';
 import type { SearchMode } from 'diffwiki-core';
@@ -39,18 +32,14 @@ export const Route = createFileRoute('/search')({
     return { search, collections, modes: searchModes.modes, defaultMode: searchModes.default };
   },
   component: SearchComponent,
-  // Semantic/hybrid searches can take several seconds (the qmd model loads per
-  // query), so show a spinner while the loader runs instead of freezing the UI.
   pendingComponent: SearchPending,
   pendingMs: 150,
 });
 
-/** Human-friendly search duration: sub-second in ms, else seconds with one decimal. */
 function formatDuration(ms: number): string {
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
 }
 
-/** Shown while the search loader is in flight. The query bar sits at the top of this page. */
 function SearchPending() {
   return (
     <PageLayout>
@@ -73,12 +62,9 @@ function SearchComponent() {
   const { collections, modes, defaultMode } = loader;
   const params = Route.useSearch();
   const navigate = Route.useNavigate();
+  const [collMenuOpen, setCollMenuOpen] = useState(false);
+  const [modeMenuOpen, setModeMenuOpen] = useState(false);
 
-  // Static builds have no server: prerendered `/search` ships an empty result set,
-  // so compute results on the client whenever the query/collection changes — this
-  // covers both in-app navigation AND a direct load of `/search?q=…` (refresh /
-  // shared link). The index fetch is memoised, so this is just a re-rank. Live
-  // builds render the server loader's results directly.
   const isStatic = import.meta.env.VITE_DIFFWIKI_STATIC === '1';
   const [clientSearch, setClientSearch] = useState(loader.search);
   useEffect(() => {
@@ -93,17 +79,14 @@ function SearchComponent() {
   }, [isStatic, params.q, params.c]);
   const search = isStatic ? clientSearch : loader.search;
 
-  // The current mode key is "engine:type". When the URL omits engine/type, reflect
-  // the engine the server actually runs (resolved via config.defaultSearch / first
-  // enabled plugin / native) rather than blindly showing the first listed mode.
   const currentModeKey =
     params.engine && params.type ? `${params.engine}:${params.type}` : `${defaultMode.engine}:${defaultMode.type}`;
 
   const handleModeChange = (value: string) => {
-    // Split on the first colon only so plugin names like "diffwiki-qmd" are safe.
     const colonIdx = value.indexOf(':');
     const engine = colonIdx >= 0 ? value.slice(0, colonIdx) : value;
     const type = colonIdx >= 0 ? value.slice(colonIdx + 1) : '';
+    setModeMenuOpen(false);
     void navigate({
       to: '/search',
       search: (prev) => ({ ...prev, engine: engine || undefined, type: type || undefined }),
@@ -112,24 +95,24 @@ function SearchComponent() {
 
   const q = search.q.trim();
 
-  // Labels for the selected collection and the current mode, used both in the
-  // menu-button labels and the in-box pills.
   const selectedCollection = params.c ? collections.find((c: CollectionInfo) => c.name === params.c) : undefined;
   const collectionLabel = selectedCollection ? (selectedCollection.title ?? selectedCollection.name) : params.c;
   const currentMode = modes.find((m: SearchMode) => `${m.plugin}:${m.type}` === currentModeKey);
   const defaultModeKey = `${defaultMode.engine}:${defaultMode.type}`;
   const isNonDefaultMode = currentModeKey !== defaultModeKey;
 
-  const clearCollection = () => void navigate({ to: '/search', search: (prev) => ({ ...prev, c: undefined }) });
+  const clearCollection = () => {
+    setCollMenuOpen(false);
+    void navigate({ to: '/search', search: (prev) => ({ ...prev, c: undefined }) });
+  };
   const clearMode = () =>
     void navigate({ to: '/search', search: (prev) => ({ ...prev, engine: undefined, type: undefined }) });
 
-  // Selection pills rendered inside the search box (before the typed text).
   const pills =
     params.c || isNonDefaultMode ? (
       <>
         {params.c && (
-          <Badge variant="secondary" className="gap-1 pr-1">
+          <Badge variant="subtle" color="secondary" className="gap-1 pr-1">
             {collectionLabel}
             <button
               type="button"
@@ -142,7 +125,7 @@ function SearchComponent() {
           </Badge>
         )}
         {isNonDefaultMode && currentMode && (
-          <Badge variant="secondary" className="gap-1 pr-1">
+          <Badge variant="subtle" color="secondary" className="gap-1 pr-1">
             {currentMode.label}
             <button
               type="button"
@@ -160,75 +143,95 @@ function SearchComponent() {
   return (
     <PageLayout>
       <div className="flex w-full max-w-3xl flex-col gap-6">
-        {/* The search page's own "top nav": the query bar + filter menu buttons on
-            one row. The area below shows query time and results. The input
-            auto-focuses on mount. Selected filters appear as pills inside the box. */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="min-w-48 flex-1">
             <SearchBox autoFocus placeholder="Search" leading={pills} />
           </div>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+          <Popover
+            open={collMenuOpen}
+            onOpenChange={(d) => setCollMenuOpen(d.open)}
+            positioning={{ placement: 'bottom-end' }}
+          >
+            <PopoverTrigger asChild>
               <Button variant="outline" size="sm" className="shrink-0" aria-label="Filter by collection">
                 {collectionLabel ?? 'All collections'}
                 <ChevronDown className="size-4 opacity-60" aria-hidden="true" />
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={clearCollection}>
+            </PopoverTrigger>
+            <PopoverContent className="w-48 p-1" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={clearCollection}
+                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
+              >
                 <Check className={cn('size-4', params.c ? 'opacity-0' : 'opacity-100')} aria-hidden="true" />
                 All collections
-              </DropdownMenuItem>
+              </button>
               {collections.map((c: CollectionInfo) => (
-                <DropdownMenuItem
+                <button
                   key={c.name}
-                  onSelect={() => void navigate({ to: '/search', search: (prev) => ({ ...prev, c: c.name }) })}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setCollMenuOpen(false);
+                    void navigate({ to: '/search', search: (prev) => ({ ...prev, c: c.name }) });
+                  }}
+                  className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
                 >
                   <Check
                     className={cn('size-4', params.c === c.name ? 'opacity-100' : 'opacity-0')}
                     aria-hidden="true"
                   />
                   {c.title ?? c.name}
-                </DropdownMenuItem>
+                </button>
               ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+            </PopoverContent>
+          </Popover>
 
           {modes.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+            <Popover
+              open={modeMenuOpen}
+              onOpenChange={(d) => setModeMenuOpen(d.open)}
+              positioning={{ placement: 'bottom-end' }}
+            >
+              <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="shrink-0" aria-label="Search mode">
                   {currentMode?.label ?? currentModeKey}
                   <ChevronDown className="size-4 opacity-60" aria-hidden="true" />
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              </PopoverTrigger>
+              <PopoverContent className="w-48 p-1" role="menu">
                 {modes.map((m: SearchMode) => {
                   const key = `${m.plugin}:${m.type}`;
                   return (
-                    <DropdownMenuItem key={key} onSelect={() => handleModeChange(key)}>
+                    <button
+                      key={key}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleModeChange(key)}
+                      className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
+                    >
                       <Check
                         className={cn('size-4', currentModeKey === key ? 'opacity-100' : 'opacity-0')}
                         aria-hidden="true"
                       />
                       {m.label}
-                    </DropdownMenuItem>
+                    </button>
                   );
                 })}
-              </DropdownMenuContent>
-            </DropdownMenu>
+              </PopoverContent>
+            </Popover>
           )}
         </div>
 
-        {/* Engine-failure notice: the resolved engine broke and native ran instead. */}
         {q !== '' && search.engineError && (
           <p className="text-xs text-muted-foreground" role="status" data-testid="search-engine-error">
             Search engine failed ({search.engineError}) — showing native results.
           </p>
         )}
 
-        {/* Results region */}
         {q === '' ? (
           <p className="text-sm text-muted-foreground">Search from the bar above to find articles.</p>
         ) : (

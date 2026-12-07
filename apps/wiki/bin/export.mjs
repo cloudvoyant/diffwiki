@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { mkdir, writeFile, cp, readFile, access } from 'node:fs/promises';
 import { rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import {
@@ -104,7 +105,10 @@ async function ensureDistStatic() {
   if (built && builtBase === base && !forceBuild) return;
   try {
     console.log(`[diffwiki] building static bundle (base ${base})…`);
-    await execFileAsync('pnpm', ['exec', 'vite', 'build', '--outDir', staticDir], {
+    const require = createRequire(import.meta.url);
+    const vitePkgDir = path.dirname(require.resolve('vite/package.json'));
+    const viteBin = path.join(vitePkgDir, 'bin', 'vite.js');
+    await execFileAsync(process.execPath, [viteBin, 'build', '--outDir', staticDir], {
       cwd: pkgRoot,
       env: { ...process.env, VITE_DIFFWIKI_STATIC: '1', DIFFWIKI_BASE: base },
     });

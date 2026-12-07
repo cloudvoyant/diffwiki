@@ -1,30 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import { Maximize2 } from 'lucide-react';
-import { ForceGraph } from './force-graph';
+import { ForceGraph, type ForceGraphNode } from '@diffwiki/ui';
 import { GraphOverlay } from './graph-overlay';
-import { deriveGraphView, toGraphMode, DEFAULT_GRAPH_MODE, type GraphMode } from '../lib/graph-view';
+import { DEFAULT_GRAPH_MODE, deriveGraphView, toGraphMode, type GraphMode } from '../lib/graph-view';
 import type { LocalGraph } from '../lib/types';
 
-interface KnowledgeGraphProps {
-  /** The current page's local neighbourhood (from `page.graph`). */
+// types -----------------------------------------------------------------------
+
+export interface KnowledgeGraphProps {
   graph: LocalGraph;
 }
 
-const MODE_KEY = 'diffwiki:graph-mode';
+// api -------------------------------------------------------------------------
 
-function readStoredMode(): GraphMode {
-  if (typeof window === 'undefined') return DEFAULT_GRAPH_MODE;
-  return toGraphMode(window.localStorage.getItem(MODE_KEY));
-}
-
-/**
- * Right-sidebar knowledge-graph panel, shown above the TOC. Renders the current
- * page's local neighbourhood as a small force-directed preview; clicking it (or the
- * expand button) opens the full-screen Obsidian-style overlay of the whole wiki.
- * The view mode (links-with-tag-proximity / tag hubs) is shared with the overlay
- * and persisted, so the preview and the expanded graph always agree.
- */
 export function KnowledgeGraph({ graph }: KnowledgeGraphProps) {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<GraphMode>(readStoredMode);
 
@@ -32,11 +23,25 @@ export function KnowledgeGraph({ graph }: KnowledgeGraphProps) {
     try {
       window.localStorage.setItem(MODE_KEY, mode);
     } catch {
-      /* private mode / storage disabled — the mode just won't persist */
+      /* private mode / storage disabled */
     }
   }, [mode]);
 
   const view = useMemo(() => deriveGraphView({ nodes: graph.nodes, edges: graph.edges }, mode), [graph, mode]);
+  const nodeMap = useMemo(() => new Map(view.nodes.map((n) => [n.id, n])), [view.nodes]);
+  const uiNodes: ForceGraphNode[] = useMemo(
+    () => view.nodes.map((n) => ({ id: n.id, label: n.title, kind: n.kind === 'tag' ? 'tag' : 'page' })),
+    [view.nodes],
+  );
+
+  const handleSelectNode = useCallback(
+    (node: ForceGraphNode) => {
+      const target = nodeMap.get(node.id);
+      if (!target || target.kind === 'tag') return;
+      void navigate({ to: '/$coll/$', params: { coll: target.coll, _splat: target.slug } });
+    },
+    [navigate, nodeMap],
+  );
 
   return (
     <div className="group relative mb-6">
@@ -46,15 +51,21 @@ export function KnowledgeGraph({ graph }: KnowledgeGraphProps) {
         aria-label="Open knowledge graph"
         className="block w-full overflow-hidden rounded-lg border border-border bg-background transition-colors hover:bg-muted/40"
       >
-        {view.nodes.length > 0 ? (
-          <ForceGraph nodes={view.nodes} edges={view.edges} focus={graph.focus} width={256} height={180} />
+        {uiNodes.length > 0 ? (
+          <ForceGraph
+            nodes={uiNodes}
+            edges={view.edges}
+            focus={graph.focus}
+            width={256}
+            height={180}
+            onSelectNode={handleSelectNode}
+          />
         ) : (
           <div className="flex h-[180px] items-center justify-center px-3 text-center text-xs text-muted-foreground">
             No links on this page yet.
           </div>
         )}
       </button>
-      {/* Expand affordance floats in the widget's top-right corner. */}
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -66,4 +77,13 @@ export function KnowledgeGraph({ graph }: KnowledgeGraphProps) {
       <GraphOverlay open={open} onOpenChange={setOpen} focus={graph.focus} mode={mode} onModeChange={setMode} />
     </div>
   );
+}
+
+// helpers ---------------------------------------------------------------------
+
+const MODE_KEY = 'diffwiki:graph-mode';
+
+function readStoredMode(): GraphMode {
+  if (typeof window === 'undefined') return DEFAULT_GRAPH_MODE;
+  return toGraphMode(window.localStorage.getItem(MODE_KEY));
 }

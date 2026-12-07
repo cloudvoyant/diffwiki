@@ -109,9 +109,22 @@ describe('AudienceIcon (sidebar — real component)', () => {
   });
 });
 
-describe('DraftMark (sidebar — real component)', () => {
-  it('renders a "DRAFT" text label', () => {
+describe('DraftMark (real component)', () => {
+  it('renders a blue/info "Draft" badge for the label variant', () => {
+    // Arrange & Act
     render(createElement(DraftMark, {}));
+
+    // Assert
     expect(screen.getByText('Draft')).toBeTruthy();
+  });
+
+  it('renders a dot indicator with accessible label for the sidebar dot variant', () => {
+    // Arrange & Act
+    render(createElement(DraftMark, { variant: 'dot' }));
+
+    // Assert
+    const dot = screen.getByRole('img', { name: 'Draft' });
+    expect(dot).toBeTruthy();
+    expect(dot.textContent).toBe('');
   });
 });
