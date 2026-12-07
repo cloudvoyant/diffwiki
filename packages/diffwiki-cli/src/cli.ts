@@ -31,6 +31,7 @@ import {
   pullHome,
   pushHome,
   syncHome,
+  syncStatus,
   search,
   registerPlugin,
   removeArticle,
@@ -101,6 +102,11 @@ interface PushCliOpts {
 
 interface SyncCliOpts extends PushCliOpts {
   autostash: boolean;
+}
+
+interface StatusCliOpts {
+  fetch?: boolean;
+  json?: boolean;
 }
 
 // api -------------------------------------------------------------------------
@@ -227,6 +233,13 @@ export function createProgram(): Command {
     .option('--body <body>', 'pull request description body (creates or updates the open PR)')
     .option('--json', 'output sync summary as JSON')
     .action(withErrors((opts: SyncCliOpts) => syncAction(opts)));
+
+  program
+    .command('status')
+    .description('Show global wiki sync status (remote, branch, ahead/behind, dirty/draft files, and open PR)')
+    .option('--fetch', 'fetch origin before computing ahead/behind counts')
+    .option('--json', 'output sync status as JSON')
+    .action(withErrors((opts: StatusCliOpts) => syncStatusAction(opts)));
 
   // ── article ───────────────────────────────────────────────────────────────
   const article = program.command('article').description('Manage articles (documents)');
@@ -695,6 +708,36 @@ async function syncAction(opts: SyncCliOpts): Promise<void> {
       );
     }
     throw error;
+  }
+}
+
+async function syncStatusAction(opts: StatusCliOpts): Promise<void> {
+  const result = await syncStatus({ fetch: opts.fetch });
+  if (opts.json) {
+    console.log(JSON.stringify(result, null, 2));
+    return;
+  }
+  if (!result.linked) {
+    console.log(`Not linked (${result.home}). Run: diffwiki link <owner/repo>`);
+    if (result.draftFiles.length > 0) {
+      console.log(`Drafts: ${result.draftFiles.length}`);
+    }
+    return;
+  }
+  console.log(`Remote: ${result.remoteUrl}`);
+  console.log(`Branch: ${result.branch} (ahead ${result.ahead}, behind ${result.behind} vs origin/main)`);
+  console.log(`Dirty:  ${result.dirtyFiles.length} file(s)`);
+  console.log(`Drafts: ${result.draftFiles.length} file(s)`);
+  if (result.openPr) {
+    const state = result.openPr.conflictFree ? 'mergeable' : 'conflicting';
+    console.log(`Open PR: #${result.openPr.number} (${state}) ${result.openPr.url}`);
+  } else {
+    console.log('Open PR: none');
+  }
+  if (result.rebaseInProgress) {
+    console.log(
+      `Rebase in progress (${result.conflicts.length} conflict(s)) — run \`diffwiki pull --continue\` or \`diffwiki pull --abort\`.`,
+    );
   }
 }
 

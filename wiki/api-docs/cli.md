@@ -212,6 +212,17 @@ diffwiki sync [--prefer <remote|local|manual>] [--no-autostash] [--include-draft
 - Accepts the rebase flags from `pull` (`--prefer`, `--autostash`/`--no-autostash`) and the publish flags from `push` (`--include-drafts`, `--merge`, `-m`, `--title`, `--body`, `--json`).
 - `--json` — print `{ pull, push }` (`SyncResult`) as JSON.
 
+### `status`
+
+Show global wiki sync status: linked remote, active branch, ahead/behind counts vs `origin/main`, dirty and draft file counts, rebase state, and open pull request.
+
+```
+diffwiki status [--fetch] [--json]
+```
+
+- `--fetch` — fetch `origin` before computing ahead/behind counts.
+- `--json` — print `SyncStatusResult` as JSON.
+
 ## Articles
 
 Article commands mutate markdown files inside a collection. The identifier is a **positional** `collection:slug` (or nested `collection/subpath:slug`). For `article create` and `article remove` the collection is optional (`[collection:]title` / `[collection:]slug`) and falls back to `defaultCollection`. See [contributing](/user-guide/continuous-learning).

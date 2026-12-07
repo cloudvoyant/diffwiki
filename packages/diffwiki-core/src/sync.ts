@@ -89,6 +89,27 @@ export interface SyncResult {
   push: PushResult;
 }
 
+export interface SyncStatusOptions {
+  fetch?: boolean;
+  forge?: ForgeAdapter;
+  runner?: CommandRunner;
+}
+
+export interface SyncStatusResult {
+  home: string;
+  linked: boolean;
+  remoteUrl?: string;
+  forge?: ForgeKind;
+  branch?: string;
+  ahead: number;
+  behind: number;
+  dirtyFiles: string[];
+  draftFiles: string[];
+  rebaseInProgress: boolean;
+  conflicts: string[];
+  openPr?: { number: number; url: string; conflictFree: boolean };
+}
+
 // api -------------------------------------------------------------------------
 
 export const SYNC_GITIGNORE_ENTRIES = [
@@ -458,6 +479,89 @@ export async function syncHome(opts?: SyncOptions): Promise<SyncResult> {
     runner: opts?.runner,
   });
   return { pull, push };
+}
+
+export async function syncStatus(opts?: SyncStatusOptions): Promise<SyncStatusResult> {
+  const runner = opts?.runner ?? defaultCommandRunner;
+  const home = resolveHome();
+  const draftFiles = await findDraftArticlePaths(home);
+
+  if (!(await pathExists(path.join(home, '.git')))) {
+    return {
+      home,
+      linked: false,
+      ahead: 0,
+      behind: 0,
+      dirtyFiles: [],
+      draftFiles,
+      rebaseInProgress: false,
+      conflicts: [],
+    };
+  }
+
+  const remoteUrl = await getOriginUrl(home, runner);
+  if (!remoteUrl) {
+    return {
+      home,
+      linked: false,
+      ahead: 0,
+      behind: 0,
+      dirtyFiles: [],
+      draftFiles,
+      rebaseInProgress: false,
+      conflicts: [],
+    };
+  }
+
+  if (opts?.fetch) {
+    await runGitChecked(home, ['fetch', '--prune', 'origin'], runner);
+  }
+
+  const branch = await resolveActiveUserBranch(home, runner);
+  const hasOriginMain = await refExists(home, 'refs/remotes/origin/main', runner);
+  const hasHead = await refExists(home, 'HEAD', runner);
+  const ahead =
+    hasOriginMain && hasHead ? await countAheadCommits(home, 'refs/remotes/origin/main', 'HEAD', runner) : 0;
+  const behind =
+    hasOriginMain && hasHead ? await countAheadCommits(home, 'HEAD', 'refs/remotes/origin/main', runner) : 0;
+
+  const porcelain = await runGit(home, ['status', '--porcelain'], runner);
+  const dirtyFiles =
+    porcelain.exitCode === 0
+      ? porcelain.stdout
+          .split(/\r?\n/)
+          .filter((l) => l.length >= 4)
+          .map((l) => l.slice(3).trim())
+      : [];
+
+  const rebaseInProgress = await isRebaseInProgress(home);
+  const conflicts = rebaseInProgress ? await listUnmergedFiles(home, runner) : [];
+
+  let forgeKind: ForgeKind | undefined;
+  let openPr: { number: number; url: string; conflictFree: boolean } | undefined;
+  try {
+    const forge = opts?.forge ?? resolveForge(remoteUrl, runner);
+    forgeKind = forge.kind;
+    const found = await forge.findOpenChangeRequest({ headBranch: branch, baseBranch: 'main' });
+    if (found) openPr = found;
+  } catch {
+    /* keep status resilient when offline or gh is unauthenticated */
+  }
+
+  return {
+    home,
+    linked: true,
+    remoteUrl,
+    ...(forgeKind ? { forge: forgeKind } : {}),
+    branch,
+    ahead,
+    behind,
+    dirtyFiles,
+    draftFiles,
+    rebaseInProgress,
+    conflicts,
+    ...(openPr ? { openPr } : {}),
+  };
 }
 
 // helpers ---------------------------------------------------------------------

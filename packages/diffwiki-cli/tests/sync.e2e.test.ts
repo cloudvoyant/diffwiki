@@ -427,6 +427,20 @@ describe('given an unlinked home with existing articles, drafts, search index di
     expect(parsed.remoteUrl).toBe('https://github.com/acme/other-wiki.git');
     expect(parsed.branch).toBe('user/alice');
   });
+
+  it('reports linked: false and local draft count when diffwiki status --json runs before linking', async () => {
+    // Arrange
+    await run(['article', 'create', 'local-notes:Unlinked Draft', '-b', '# Draft', '--status', 'draft']);
+
+    // Act
+    const res = await run(['status', '--json']);
+
+    // Assert
+    expect(res.ok, res.err).toBe(true);
+    const parsed = JSON.parse(res.out) as { linked: boolean; draftFiles: string[] };
+    expect(parsed.linked).toBe(false);
+    expect(parsed.draftFiles).toContain('collections/local-notes/unlinked-draft.md');
+  });
 });
 
 describe('given a linked home on user/<username> in sync with origin/main (no open PR)', () => {
@@ -817,5 +831,41 @@ describe('given a linked home on user/<username> behind an advanced origin/main'
     expect(remoteTree).toContain('collections/shared/upstream-sync.md');
     expect(remoteTree).toContain('collections/shared/ready-sync.md');
     expect(remoteTree).not.toContain('collections/shared/local-draft.md');
+  });
+
+  it('reports remote, branch, ahead/behind, dirty/draft files, and open PR when diffwiki status --fetch --json runs', async () => {
+    // Arrange
+    await run(['article', 'create', 'shared:Published For Status', '-b', '# Published', '-t', 'sync']);
+    await run(['push', '--json']);
+    await run(['article', 'create', 'shared:Draft For Status', '-b', '# Draft', '--status', 'draft']);
+    await commitToRemoteMain(async (workDir) => {
+      await fs.writeFile(
+        path.join(workDir, 'collections', 'shared', 'upstream-status.md'),
+        '---\ntitle: Upstream Status\n---\n\n# Upstream\n',
+        'utf8',
+      );
+    }, 'docs: upstream commit for status');
+
+    // Act
+    const res = await run(['status', '--fetch', '--json']);
+
+    // Assert
+    expect(res.ok, res.err).toBe(true);
+    const parsed = JSON.parse(res.out) as {
+      linked: boolean;
+      branch: string;
+      ahead: number;
+      behind: number;
+      dirtyFiles: string[];
+      draftFiles: string[];
+      openPr?: { number: number; url: string };
+    };
+    expect(parsed.linked).toBe(true);
+    expect(parsed.branch).toBe('user/alice');
+    expect(parsed.ahead).toBeGreaterThanOrEqual(1);
+    expect(parsed.behind).toBeGreaterThanOrEqual(1);
+    expect(parsed.draftFiles).toContain('collections/shared/draft-for-status.md');
+    expect(parsed.dirtyFiles.length).toBeGreaterThanOrEqual(1);
+    expect(parsed.openPr?.number).toBe(1);
   });
 });

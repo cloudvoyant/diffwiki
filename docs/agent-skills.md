@@ -16,6 +16,7 @@ diffwiki ships `dw-*` skills for authoring, forgetting, recalling, syncing, lint
 | `diffwiki pull [--prefer <side>] [--json]` | Fetch `origin/main` and rebase `user/<username>` onto it (`--prefer remote` by default). |
 | `diffwiki push [--include-drafts] [--merge] [--json]` | Commit non-draft changes, push `origin/user/<username>`, and join or open one pull request per user branch. |
 | `diffwiki sync [--prefer <side>] [--include-drafts] [--merge] [--json]` | Run `pull` then `push` in one command. |
+| `diffwiki status [--fetch] [--json]` | Show linked remote, branch, ahead/behind counts, dirty/draft files, and open PR. |
 | `diffwiki article create "<[collection[/subpath]:]title>" …` | Create an article (supports nested collection subpaths with a clean leaf title). |
 | `diffwiki article remove "<[collection[/subpath]:]slug>"` | Remove an article from a named collection or `defaultCollection`. |
 | `diffwiki config set showSystem true` | Reveal system-audience content in search, navigation, and the UI. |

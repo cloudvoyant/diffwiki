@@ -273,6 +273,7 @@ function linkHome(opts: LinkOptions): Promise<LinkResult>
 function pullHome(opts?: PullOptions): Promise<PullResult>
 function pushHome(opts?: PushOptions): Promise<PushResult>
 function syncHome(opts?: SyncOptions): Promise<SyncResult>
+function syncStatus(opts?: SyncStatusOptions): Promise<SyncStatusResult>
 function reconcileGlobalRegistry(home?: string, priorRegistry?: Registry): Promise<string[]>
 const SYNC_GITIGNORE_ENTRIES: readonly string[]
 ```
