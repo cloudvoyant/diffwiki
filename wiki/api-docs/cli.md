@@ -143,7 +143,7 @@ Sync `~/.diffwiki` (or `$DIFFWIKI_HOME`) with a GitHub repository through a `use
 
 ### `link <repo>`
 
-Connect `~/.diffwiki` to `origin/main` of `<repo>` and check out `user/<username>`. Preserves prior local work on `user/<username>`, configures `.gitignore` to exclude search indexes, runtime logs, `ui.json`, and UI build outputs, and reconciles global paths in `registry.json`.
+Connect `~/.diffwiki` to `origin/main` of `<repo>` and check out `user/<username>`. Preserves prior local work on `user/<username>`, configures `.gitignore` to exclude local source metadata (`/meta/`), search indexes, runtime logs, `ui.json`, and UI build outputs, and reconciles global paths in `registry.json`.
 
 ```
 diffwiki link <repo> [--user <username>] [-f | --force] [--json]

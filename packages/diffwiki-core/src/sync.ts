@@ -113,6 +113,7 @@ export interface SyncStatusResult {
 // api -------------------------------------------------------------------------
 
 export const SYNC_GITIGNORE_ENTRIES = [
+  '/meta/',
   '/qmd/',
   '/stripped/',
   '/plugins/',

@@ -62,7 +62,7 @@ flowchart LR
 - Branch-per-user workflow: `linkHome` connects `~/.diffwiki` to `origin/main` and places local commits and uncommitted edits onto `user/<username>`.
 - Single open pull request: `pushHome` queries `forge.findOpenChangeRequest` before creating a pull request. Subsequent pushes update `origin/user/<username>` and join the open pull request instead of opening one pull request per push. Passing `--merge` squash-merges through `ForgeAdapter` and updates local `main`.
 - Pluggable forge seam: `sync.ts` owns all Git plumbing and delegates change-request lookup, creation, updates, and squash-merges to `ForgeAdapter` (`forge.ts`). `GitHubForge` (`gh` CLI) ships today, and `GitLabForge` can plug into the same contract downstream.
-- Draft and runtime isolation: `pushHome` keeps `status: draft` articles on disk and out of pushed commits unless `--include-drafts` is passed. `.gitignore` and index cleanup exclude search indexes (`qmd/`, `stripped/`, `plugins/`), runtime state (`logs/`, `ui.json`), and UI build directories (`dist/`, `dist-site/`, `build/`, `.output/`, `.tanstack/`, `.vite/`).
+- Draft and runtime isolation: `pushHome` keeps `status: draft` articles on disk and out of pushed commits unless `--include-drafts` is passed. `.gitignore` and index cleanup exclude local source metadata (`/meta/`), search indexes (`/qmd/`, `/stripped/`, `/plugins/`), runtime state (`/logs/`, `/ui.json`), and UI build directories (`/dist/`, `/dist-site/`, `/build/`, `/.output/`, `/.tanstack/`, `/.vite/`).
 - Registry reconciliation: `linkHome` and `pullHome` prune deleted global entries, rewrite surviving `global` collection paths in `registry.json` to the local `resolveHome()`, and keep `repo` and `external` entries intact.
 
 ## Search & Plugins
