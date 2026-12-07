@@ -24,6 +24,7 @@ Orient the user to what diffwiki can do. Cover both the CLI and the installed ag
    | `diffwiki link <repo>` | Link `~/.diffwiki` to a GitHub repository (`<owner>/<repo>` or URL) |
    | `diffwiki pull` | Fetch `origin/main` and rebase `user/<username>` |
    | `diffwiki push` | Push non-draft updates to `origin/user/<username>` and create or join an open PR |
+   | `diffwiki sync` | Pull `origin/main` then push non-draft updates in one command |
    | `diffwiki article` | Create, update, edit, and remove wiki entries (`[collection[/subpath]:]slug`) |
    | `diffwiki search query` | Search across collections |
    | `diffwiki search index` | Rebuild the search plugin index |

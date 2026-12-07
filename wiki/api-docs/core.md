@@ -272,6 +272,7 @@ function resolveForge(remoteUrl: string, runner?: CommandRunner): ForgeAdapter
 function linkHome(opts: LinkOptions): Promise<LinkResult>
 function pullHome(opts?: PullOptions): Promise<PullResult>
 function pushHome(opts?: PushOptions): Promise<PushResult>
+function syncHome(opts?: SyncOptions): Promise<SyncResult>
 function reconcileGlobalRegistry(home?: string, priorRegistry?: Registry): Promise<string[]>
 const SYNC_GITIGNORE_ENTRIES: readonly string[]
 ```

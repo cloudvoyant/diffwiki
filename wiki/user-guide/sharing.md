@@ -84,6 +84,8 @@ Link `~/.diffwiki` to any private or shared GitHub repository (`<owner>/<repo>` 
 
 ```bash
 diffwiki link <owner>/<repo>
+diffwiki sync          # pulls origin/main, then pushes user/<username>
+# or run steps separately:
 diffwiki pull
 diffwiki push
 ```

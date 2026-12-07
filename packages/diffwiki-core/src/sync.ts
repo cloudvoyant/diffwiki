@@ -72,6 +72,23 @@ export interface PushResult {
   conflicts: string[];
 }
 
+export interface SyncOptions {
+  prefer?: RebasePreference;
+  autostash?: boolean;
+  includeDrafts?: boolean;
+  merge?: boolean;
+  message?: string;
+  title?: string;
+  body?: string;
+  forge?: ForgeAdapter;
+  runner?: CommandRunner;
+}
+
+export interface SyncResult {
+  pull: PullResult;
+  push: PushResult;
+}
+
 // api -------------------------------------------------------------------------
 
 export const SYNC_GITIGNORE_ENTRIES = [
@@ -422,6 +439,25 @@ export async function pushHome(opts?: PushOptions): Promise<PushResult> {
     merged,
     conflicts: [],
   };
+}
+
+export async function syncHome(opts?: SyncOptions): Promise<SyncResult> {
+  const pull = await pullHome({
+    prefer: opts?.prefer,
+    autostash: opts?.autostash,
+    runner: opts?.runner,
+  });
+  const push = await pushHome({
+    includeDrafts: opts?.includeDrafts,
+    merge: opts?.merge,
+    prefer: opts?.prefer,
+    message: opts?.message,
+    title: opts?.title,
+    body: opts?.body,
+    forge: opts?.forge,
+    runner: opts?.runner,
+  });
+  return { pull, push };
 }
 
 // helpers ---------------------------------------------------------------------

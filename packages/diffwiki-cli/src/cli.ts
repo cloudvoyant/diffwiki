@@ -30,6 +30,7 @@ import {
   loadSearchProvider,
   pullHome,
   pushHome,
+  syncHome,
   search,
   registerPlugin,
   removeArticle,
@@ -96,6 +97,10 @@ interface PushCliOpts {
   title?: string;
   body?: string;
   json?: boolean;
+}
+
+interface SyncCliOpts extends PushCliOpts {
+  autostash: boolean;
 }
 
 // api -------------------------------------------------------------------------
@@ -204,6 +209,24 @@ export function createProgram(): Command {
     .option('--body <body>', 'pull request description body (creates or updates the open PR)')
     .option('--json', 'output push summary as JSON')
     .action(withErrors((opts: PushCliOpts) => pushAction(opts)));
+
+  program
+    .command('sync')
+    .description('Pull origin/main onto user/<username>, then push non-draft updates and create or join an open PR')
+    .addOption(
+      new Option('--prefer <side>', 'conflict preference during rebase')
+        .choices(['remote', 'local', 'manual'])
+        .default('remote'),
+    )
+    .option('--autostash', 'stash dirty files before rebasing (default)')
+    .option('--no-autostash', 'skip auto-stashing dirty files before rebasing')
+    .option('--include-drafts', 'stage and push status: draft articles too')
+    .option('--merge', 'squash-merge the pull request into main when conflict-free')
+    .option('-m, --message <msg>', 'commit message for staged local changes')
+    .option('--title <title>', 'pull request title (creates or updates the open PR)')
+    .option('--body <body>', 'pull request description body (creates or updates the open PR)')
+    .option('--json', 'output sync summary as JSON')
+    .action(withErrors((opts: SyncCliOpts) => syncAction(opts)));
 
   // ── article ───────────────────────────────────────────────────────────────
   const article = program.command('article').description('Manage articles (documents)');
@@ -607,6 +630,59 @@ async function pushAction(opts: PushCliOpts): Promise<void> {
       console.log(
         JSON.stringify(
           {
+            pushed: false,
+            merged: false,
+            conflicts: error.conflicts,
+            error: error.name,
+            recovery: ['diffwiki pull --continue', 'diffwiki pull --abort'],
+          },
+          null,
+          2,
+        ),
+      );
+    }
+    throw error;
+  }
+}
+
+async function syncAction(opts: SyncCliOpts): Promise<void> {
+  try {
+    const result = await syncHome({
+      prefer: opts.prefer,
+      autostash: opts.autostash,
+      includeDrafts: opts.includeDrafts,
+      merge: opts.merge,
+      message: opts.message,
+      title: opts.title,
+      body: opts.body,
+    });
+    if (opts.json) {
+      console.log(JSON.stringify(result, null, 2));
+      return;
+    }
+    if (result.pull.rebased) {
+      console.log(`Pulled ${result.pull.baseRef} and rebased ${result.pull.branch}.`);
+    }
+    if (result.push.prUrl) {
+      const action = result.push.prCreated ? 'Created PR' : 'Joined open PR';
+      console.log(`${action} #${result.push.prNumber}: ${result.push.prUrl}`);
+      if (result.push.merged) {
+        console.log(`Merged PR #${result.push.prNumber} into main and synced ${result.push.branch}.`);
+      }
+    } else {
+      console.log(`${result.push.branch} is in sync with origin/main.`);
+    }
+    if (result.push.excludedDrafts.length > 0) {
+      console.log(
+        `Excluded ${result.push.excludedDrafts.length} draft article(s): ${result.push.excludedDrafts.join(', ')}`,
+      );
+    }
+  } catch (error) {
+    if (error instanceof SyncConflictError && opts.json) {
+      console.log(
+        JSON.stringify(
+          {
+            rebased: false,
             pushed: false,
             merged: false,
             conflicts: error.conflicts,

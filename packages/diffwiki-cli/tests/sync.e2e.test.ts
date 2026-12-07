@@ -786,4 +786,36 @@ describe('given a linked home on user/<username> behind an advanced origin/main'
     expect(remoteTree).toContain('collections/shared/upstream-added.md');
     expect(remoteTree).toContain('collections/shared/local-added.md');
   });
+
+  it('pulls origin/main, pushes non-drafts, keeps drafts local, and opens one PR when diffwiki sync runs', async () => {
+    // Arrange
+    await commitToRemoteMain(async (workDir) => {
+      await fs.writeFile(
+        path.join(workDir, 'collections', 'shared', 'upstream-sync.md'),
+        '---\ntitle: Upstream Sync\n---\n\n# Upstream Sync\n',
+        'utf8',
+      );
+    }, 'docs: upstream sync commit');
+    await run(['article', 'create', 'shared:Ready Sync', '-b', '# Ready', '-t', 'sync']);
+    await run(['article', 'create', 'shared:Local Draft', '-b', '# Draft', '--status', 'draft']);
+
+    // Act
+    const synced = await run(['sync', '--json']);
+
+    // Assert
+    expect(synced.ok, synced.err).toBe(true);
+    const parsed = JSON.parse(synced.out) as {
+      pull: { rebased: boolean };
+      push: { pushed: boolean; prCreated: boolean; excludedDrafts: string[] };
+    };
+    expect(parsed.pull.rebased).toBe(true);
+    expect(parsed.push.pushed).toBe(true);
+    expect(parsed.push.prCreated).toBe(true);
+    expect(parsed.push.excludedDrafts).toEqual(['collections/shared/local-draft.md']);
+
+    const remoteTree = await git(bareDir, ['ls-tree', '-r', '--name-only', 'refs/heads/user/alice']);
+    expect(remoteTree).toContain('collections/shared/upstream-sync.md');
+    expect(remoteTree).toContain('collections/shared/ready-sync.md');
+    expect(remoteTree).not.toContain('collections/shared/local-draft.md');
+  });
 });

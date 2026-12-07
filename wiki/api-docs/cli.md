@@ -201,6 +201,17 @@ diffwiki push --include-drafts
 diffwiki push --merge
 ```
 
+### `sync`
+
+Run `pull` then `push` in one command: rebase `user/<username>` onto `origin/main`, push non-draft updates to `origin/user/<username>`, and join or open one pull request into `main`.
+
+```
+diffwiki sync [--prefer <remote|local|manual>] [--no-autostash] [--include-drafts] [--merge] [-m <msg>] [--title <title>] [--body <body>] [--json]
+```
+
+- Accepts the rebase flags from `pull` (`--prefer`, `--autostash`/`--no-autostash`) and the publish flags from `push` (`--include-drafts`, `--merge`, `-m`, `--title`, `--body`, `--json`).
+- `--json` — print `{ pull, push }` (`SyncResult`) as JSON.
+
 ## Articles
 
 Article commands mutate markdown files inside a collection. The identifier is a **positional** `collection:slug` (or nested `collection/subpath:slug`). For `article create` and `article remove` the collection is optional (`[collection:]title` / `[collection:]slug`) and falls back to `defaultCollection`. See [contributing](/user-guide/continuous-learning).
