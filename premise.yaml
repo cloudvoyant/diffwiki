@@ -19,7 +19,7 @@ workspace:
       answers:
         name: diffwiki
     - name: wiki
-      template: cloudvoyant/premise-bun:premise-tanstack-start-app
+      template: cloudvoyant/premise-bun:premise-sveltekit-app
       path: apps/wiki
       answers:
         name: wiki
