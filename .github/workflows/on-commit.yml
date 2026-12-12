@@ -31,7 +31,7 @@ jobs:
         with:
           flow: on-commit
           release: auto
-          install-premise: build
+          install-premise: pre-built
 
       - name: Publish RC GitHub release and tags
         if: steps.flow.outputs.should_publish_rc == 'true'
